@@ -55,7 +55,7 @@ class ConfigManager:
 
     def load_from_file(self, file_path: str | Path) -> None:
         try:
-            with open(file_path, "r", encoding="utf-8") as f:
+            with open(file_path, "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
             self._config = BusinessConfiguration(**data)
             logger.info(f"Successfully loaded business configuration version {self._config.version}")
