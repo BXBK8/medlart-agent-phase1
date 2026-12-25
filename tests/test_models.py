@@ -1,4 +1,4 @@
-﻿from medlart_agent_phase1.models import Base, Contact
+from medlart_agent_phase1.models import Base, Contact
 
 
 def test_models_exist():
@@ -6,6 +6,7 @@ def test_models_exist():
     assert "conversations" in Base.metadata.tables
     assert "messages" in Base.metadata.tables
     assert "consent_records" in Base.metadata.tables
+
 
 def test_contact_creation():
     contact = Contact(channel="whatsapp", channel_id="test_123")

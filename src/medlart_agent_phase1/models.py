@@ -1,4 +1,4 @@
-﻿import enum
+import enum
 from datetime import datetime
 
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, Text
@@ -6,11 +6,13 @@ from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
 
+
 class ConsentStatus(enum.Enum):
     PENDING = "pending"
     GRANTED = "granted"
     DENIED = "denied"
     WITHDRAWN = "withdrawn"
+
 
 class Contact(Base):
     __tablename__ = "contacts"
@@ -20,6 +22,7 @@ class Contact(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     conversations = relationship("Conversation", back_populates="contact")
+
 
 class Conversation(Base):
     __tablename__ = "conversations"
@@ -33,6 +36,7 @@ class Conversation(Base):
     messages = relationship("Message", back_populates="conversation")
     consent_records = relationship("ConsentRecord", back_populates="conversation")
 
+
 class Message(Base):
     __tablename__ = "messages"
     id = Column(Integer, primary_key=True, index=True)
@@ -44,6 +48,7 @@ class Message(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="messages")
 
+
 class ConsentRecord(Base):
     __tablename__ = "consent_records"
     id = Column(Integer, primary_key=True, index=True)
@@ -52,6 +57,7 @@ class ConsentRecord(Base):
     timestamp = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="consent_records")
 
+
 class InboundEvent(Base):
     __tablename__ = "inbound_events"
     id = Column(Integer, primary_key=True, index=True)
@@ -59,6 +65,7 @@ class InboundEvent(Base):
     payload = Column(Text, nullable=False)
     status = Column(String(50), default="received")
     created_at = Column(DateTime, default=datetime.utcnow)
+
 
 class Job(Base):
     __tablename__ = "jobs"

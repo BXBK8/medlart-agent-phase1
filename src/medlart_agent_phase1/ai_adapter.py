@@ -1,4 +1,4 @@
-﻿from abc import ABC, abstractmethod
+from abc import ABC, abstractmethod
 
 from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
@@ -6,10 +6,11 @@ from openai import AsyncOpenAI
 
 class AIProviderAdapter(ABC):
     """Abstract base class for AI provider integrations to ensure provider-agnostic architecture."""
-    
+
     @abstractmethod
     async def generate_response(self, messages: list[dict[str, str]], system_prompt: str) -> str:
         pass
+
 
 class OpenAIAdapter(AIProviderAdapter):
     def __init__(self, api_key: str, model: str = "gpt-4o-mini"):
@@ -25,6 +26,7 @@ class OpenAIAdapter(AIProviderAdapter):
         )
         return response.choices[0].message.content or ""
 
+
 class AnthropicAdapter(AIProviderAdapter):
     def __init__(self, api_key: str, model: str = "claude-3-5-sonnet-20241022"):
         self.client = AsyncAnthropic(api_key=api_key)
@@ -39,6 +41,7 @@ class AnthropicAdapter(AIProviderAdapter):
             temperature=0.7,
         )
         return response.content[0].text if response.content else ""
+
 
 def get_ai_adapter(provider: str, openai_key: str, openai_model: str, anthropic_key: str, anthropic_model: str) -> AIProviderAdapter:
     if provider.lower() == "anthropic":
