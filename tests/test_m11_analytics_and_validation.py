@@ -2,12 +2,14 @@ import json
 import tempfile
 
 import pytest
+import pytest_asyncio
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from medlart_agent_phase1.analytics import record_anonymous_metric
 from medlart_agent_phase1.config import Settings
+from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import Base, SystemState
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -20,28 +22,20 @@ async def override_get_db():
         yield session
 
 
-@pytest.fixture(autouse=True)
-def setup_db_sync():
-    import asyncio
+@pytest_asyncio.fixture(autouse=True)
+async def setup_db():
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
-    async def _setup():
-        async with test_engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-            # Seed basic system state
-            from sqlalchemy.orm import Session
+    # Seed basic system state using async session
+    async with TestSessionLocal() as session:
+        session.add(SystemState(id=1, runtime_mode="LIVE"))
+        await session.commit()
 
-            with Session(test_engine.sync_engine.connect()) as sync_session:
-                sync_session.add(SystemState(id=1, runtime_mode="LIVE"))
-                sync_session.commit()
-
-    asyncio.run(_setup())
     yield
 
-    async def _teardown():
-        async with test_engine.begin() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
-
-    asyncio.run(_teardown())
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
 
 
 def test_anonymous_metric_logging(caplog):
@@ -56,7 +50,7 @@ def test_anonymous_metric_logging(caplog):
     assert "context=whatsapp" in caplog.text
 
 
-def test_main_lifespan_valid_config(setup_db_sync):
+def test_main_lifespan_valid_config(setup_db):
     valid_data = {
         "version": "1.0.0",
         "pricing": {"version": "1.0.0", "is_verified": True, "procedures": []},
@@ -79,7 +73,6 @@ def test_main_lifespan_valid_config(setup_db_sync):
         temp_path = f.name
 
     import medlart_agent_phase1.main as main_module
-    from medlart_agent_phase1.database import get_db
 
     original_settings = main_module.settings
     main_module.settings = Settings(config_file_path=temp_path)
