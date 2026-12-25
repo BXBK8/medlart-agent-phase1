@@ -157,3 +157,18 @@ Please advise on the preferred next step.
 ## Updated Next Action
 - M5, M6, M7, M8, M9 Phase 1, and M10 Phase 1 are complete and verified. 
 - **Next Step**: Proceed to **M11** (Configuration, analytics, and operational maturity: versioned config for prices, insurance, approved claims, localized messages, and privacy-preserving analytics) OR prepare for **Final Staging/Production Readiness Review**. Awaiting operator direction.
+
+## M11 Phase 1 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `281521f` on branch `feature/phase-2-instagram`
+- **Test Suite**: 71/71 tests passing (including 3 new M11 configuration tests).
+- **M11 Phase 1 Completed**: Versioned business configuration foundation.
+  - Created `src/medlart_agent_phase1/config_data/` module with `ConfigManager` singleton and strict Pydantic validation (`BusinessConfiguration`).
+  - Defined schemas for `PricingCatalogue`, `ConsentConfig`, and `EscalationConfig`, ensuring all required fields and types are validated at load time.
+  - Implemented safe fallback defaults to prevent application crashes during initial setup or testing.
+  - Provided `sample_config.json` as a template for MedlArt to populate with approved, verified business rules.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5, M6, M7, M8, M9 Phase 1, M10 Phase 1, and M11 Phase 1 are complete and verified. 
+- **Next Step**: Proceed to **M11 Phase 2** (Wire the new `get_business_config()` into `orchestration.py`, `worker.py`, and `consent.py` to replace all remaining hardcoded strings) OR prepare for **Final Staging/Production Readiness Review** (dependency scanning, backup/restore testing, staging deployment). Awaiting operator direction.
