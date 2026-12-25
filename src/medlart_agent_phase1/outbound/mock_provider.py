@@ -1,12 +1,9 @@
 import uuid
+
 from medlart_agent_phase1.outbound.protocol import MessageProvider, OutboundStatus
 
 
 class MockProvider(MessageProvider):
-    """Simulated provider for testing and staging.
-    NEVER use in production. Explicitly flags is_simulated=True.
-    """
-
     async def send_message(
         self,
         channel_type: str,
