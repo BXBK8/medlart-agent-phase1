@@ -93,7 +93,7 @@ async def initiate_human_takeover(
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    conv.status = "paused"
+    conv.status = "paused"  # type: ignore[assignment]
 
     takeover = TakeoverEvent(
         conversation_id=conversation_id,
@@ -120,7 +120,7 @@ async def release_to_ai(
     if not conv:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    conv.status = "active"
+    conv.status = "active"  # type: ignore[assignment]
     await db.commit()
 
     logger.info(f"Conversation {conversation_id} released back to AI")

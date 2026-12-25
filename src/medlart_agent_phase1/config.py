@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://user:password@localhost:5432/medlart"
     runtime_mode: str = "OFF"
     meta_app_secret: str = ""
-    admin_token: str
+    admin_token: str = "default_admin_token"
+    internal_api_key: str = "default_internal_key"
     internal_api_key: str = ""
 
     # AI Provider Configuration

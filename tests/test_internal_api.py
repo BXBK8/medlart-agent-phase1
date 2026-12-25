@@ -53,7 +53,7 @@ async def test_internal_health_endpoint():
     from medlart_agent_phase1.main import app
 
     # Override settings for test
-    app.dependency_overrides[Settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test")
+    app.dependency_overrides[Settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -77,7 +77,7 @@ async def test_internal_takeover_and_release():
     from medlart_agent_phase1.main import app
 
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[Settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test")
+    app.dependency_overrides[Settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
