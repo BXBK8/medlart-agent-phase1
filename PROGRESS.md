@@ -65,3 +65,19 @@ Please advise on the preferred next step.
 - CI is now fully green. PR #1 is ready for merge decision.
 - **Decision Required**: Explicit operator approval to merge PR #1 into main.
 - **Post-Merge**: PROGRESS.md should be updated to mark Phase 2 as complete and record the merge commit.
+
+## M4 & M5 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `e4d611d` on branch `feature/phase-2-instagram`
+- **Test Suite**: 46/46 tests passing (including new `test_outbound_service.py`).
+- **M4 Fix**: Resolved pre-existing mypy `Column[str]` type inference error in `webhook.py` (commit `3e20530`).
+- **M5 Completed**: Outbound messaging infrastructure implemented with strict state machine separation.
+  - Created `src/medlart_agent_phase1/outbound/` module.
+  - Enforced `OutboundStatus` enum (`QUEUED`, `SENDING`, `PROVIDER_ACCEPTED`, `DELIVERED`, `FAILED`, `SIMULATED`).
+  - Implemented `MockProvider` that explicitly returns `is_simulated=True`, guaranteeing test runs cannot corrupt production delivery state.
+  - Implemented `OutboundService` with eager-loading joins to prevent async SQLAlchemy `MissingGreenlet` errors.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5 provider abstraction is complete and tested. 
+- **Next Step**: Wire `OutboundService` into the background worker (`worker.py`) for durable job processing, or proceed to M6 (Conversation history and state management). Awaiting operator direction.
