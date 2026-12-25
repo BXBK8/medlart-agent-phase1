@@ -7,18 +7,9 @@ from medlart_agent_phase1.prompts import SYSTEM_PROMPT
 logger = logging.getLogger(__name__)
 
 async def process_inbound_message(payload_str: str) -> str:
-    settings = get_settings()
-    
-    adapter = get_ai_adapter(
-        provider=settings.ai_provider,
-        openai_key=settings.openai_api_key,
-        openai_model=settings.openai_model,
-        anthropic_key=settings.anthropic_api_key,
-        anthropic_model=settings.anthropic_model
-    )
-    
     try:
         payload = json.loads(payload_str)
+        
         message_text = ""
         try:
             entry = payload.get("entry", [{}])[0]
@@ -34,10 +25,22 @@ async def process_inbound_message(payload_str: str) -> str:
         if not message_text:
             return "Thank you for contacting MedlArt. How can we assist you today?"
 
+        settings = get_settings()
+        adapter = get_ai_adapter(
+            provider=settings.ai_provider,
+            openai_key=settings.openai_api_key,
+            openai_model=settings.openai_model,
+            anthropic_key=settings.anthropic_api_key,
+            anthropic_model=settings.anthropic_model
+        )
+
         ai_messages = [{"role": "user", "content": message_text}]
         response_text = await adapter.generate_response(messages=ai_messages, system_prompt=SYSTEM_PROMPT)
         return response_text
         
+    except json.JSONDecodeError as e:
+        logger.error(f"Invalid JSON payload: {e}")
+        return "We apologize, but we are currently experiencing technical difficulties. A human coordinator will contact you shortly."
     except Exception as e:
         logger.error(f"Error processing inbound message: {e}")
         return "We apologize, but we are currently experiencing technical difficulties. A human coordinator will contact you shortly."

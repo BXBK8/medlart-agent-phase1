@@ -1,0 +1,36 @@
+﻿import pytest
+import json
+from unittest.mock import AsyncMock, patch
+from medlart_agent_phase1.processor import process_inbound_message
+
+@pytest.mark.asyncio
+async def test_process_inbound_message_success():
+    mock_payload = json.dumps({
+        "entry": [{
+            "changes": [{
+                "value": {
+                    "messages": [{"id": "test_msg_123", "text": {"body": "Bonjour, je suis intéressé."}}]
+                }
+            }]
+        }]
+    })
+    
+    with patch('medlart_agent_phase1.processor.get_ai_adapter') as mock_get_adapter:
+        mock_adapter = AsyncMock()
+        mock_adapter.generate_response.return_value = "Bonjour! Je suis l'assistant MedlArt."
+        mock_get_adapter.return_value = mock_adapter
+        
+        response = await process_inbound_message(mock_payload)
+        
+        assert "Bonjour" in response
+        mock_get_adapter.assert_called_once()
+        mock_adapter.generate_response.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_process_inbound_message_invalid_payload():
+    mock_payload = "invalid json string"
+    
+    with patch('medlart_agent_phase1.processor.get_ai_adapter') as mock_get_adapter:
+        response = await process_inbound_message(mock_payload)
+        assert "technical difficulties" in response
+        mock_get_adapter.assert_not_called()
