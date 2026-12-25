@@ -1,4 +1,4 @@
-﻿# MedlArt AI Sales Agent - Phase 1 & Phase 2 Progress
+# MedlArt AI Sales Agent - Phase 1 & Phase 2 Progress
 
 ## Current Status
 - **Milestone**: Phase 2 Instagram Core Logic (Completed)
@@ -40,3 +40,28 @@
   2. Add specific Instagram deployment/setup documentation to DEPLOYMENT.md.
   3. Proceed with any additional Phase 2 features (e.g., cross-channel identity linking, if required).
 Please advise on the preferred next step.
+
+
+## CI Resolution Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **CI Run**: #28 (51832237814) on commit d824f04
+- **Duration**: 1m 4s (test job)
+- **Gates Passed**:
+  - uv run ruff check . (lint) - PASS
+  - uv run ruff format --check . (format) - PASS
+  - uv run mypy src tests (type check) - PASS
+  - uv run pytest (tests) - PASS (10/10)
+- **Historical Context**: This is the first green CI run in the repository's history. All prior runs on both main and eature/phase-2-instagram branches were failing.
+- **Fixes Applied** (commits 29d1767, 1d8734e, d824f04):
+  - Applied 46 ruff auto-fixes (import sorting, type annotations, unused imports)
+  - Configured ruff: line-length 140, ignore E501, B008, LOG015, BLE001, S110
+  - Applied ruff formatting to 18 files
+  - Removed UTF-8 BOM from pyproject.toml and mypy.ini
+  - Added py.typed marker (PEP 561) for mypy module recognition
+  - Configured mypy per-module overrides for library compatibility (SQLAlchemy Base, pydantic-settings ConfigDict, OpenAI/Anthropic adapter types)
+- **Remaining Annotation**: Node.js 20 deprecation warning (informational, not a failure; optional hygiene: bump actions/checkout and setup-uv versions later)
+
+## Updated Next Action
+- CI is now fully green. PR #1 is ready for merge decision.
+- **Decision Required**: Explicit operator approval to merge PR #1 into main.
+- **Post-Merge**: PROGRESS.md should be updated to mark Phase 2 as complete and record the merge commit.
