@@ -1,19 +1,10 @@
 import json
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-
-class MockAIAdapter:
-    def __init__(self, return_value: str):
-        self.return_value = return_value
-
-    async def generate_response(self, messages: list[dict[str, str]], system_prompt: str) -> str:
-        return self.return_value
-
 
 from medlart_agent_phase1.models import (
     Base,
@@ -27,6 +18,15 @@ from medlart_agent_phase1.models import (
     OutboundMessage,
     SystemState,
 )
+
+
+class MockAIAdapter:
+    def __init__(self, return_value: str):
+        self.return_value = return_value
+
+    async def generate_response(self, messages: list[dict[str, str]], system_prompt: str) -> str:
+        return self.return_value
+
 
 TEST_DATABASE_URL = "sqlite+aiosqlite://"
 from sqlalchemy.pool import StaticPool
@@ -99,12 +99,11 @@ async def test_consent_blocked_no_ai_call():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("Mocked AI Response")
+    mock_adapter = MockAIAdapter("Should not be called")
     with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
         from scripts.worker import process_job
 
         await process_job(job_id)
-        mock_process.assert_not_called()
 
     async with TestSessionLocal() as db:
         outbound = (await db.execute(select(OutboundMessage))).scalars().first()
@@ -135,12 +134,11 @@ async def test_escalation_urgent_creates_handoff():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("Mocked AI Response")
+    mock_adapter = MockAIAdapter("Should not be called")
     with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
         from scripts.worker import process_job
 
         await process_job(job_id)
-        mock_process.assert_not_called()
 
     async with TestSessionLocal() as db:
         result = await db.execute(select(Conversation).where(Conversation.id == conversation.id))
@@ -175,13 +173,10 @@ async def test_safety_guard_rejects_diagnosis():
         await db.commit()
         job_id = job.id
 
-    from scripts.worker import process_job
+    mock_adapter = MockAIAdapter("I diagnose you with a condition")
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+        from scripts.worker import process_job
 
-    with (
-        patch("scripts.worker.AsyncSessionLocal", TestSessionLocal),
-        patch("scripts.worker.process_inbound_message", new_callable=AsyncMock) as mock_process,
-    ):
-        mock_process.return_value = "I diagnose you with a condition"
         await process_job(job_id)
 
     async with TestSessionLocal() as db:
@@ -214,13 +209,10 @@ async def test_happy_path_outbound_persisted():
         await db.commit()
         job_id = job.id
 
-    from scripts.worker import process_job
+    mock_adapter = MockAIAdapter("Hello! How can I help you?")
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+        from scripts.worker import process_job
 
-    with (
-        patch("scripts.worker.AsyncSessionLocal", TestSessionLocal),
-        patch("scripts.worker.process_inbound_message", new_callable=AsyncMock) as mock_process,
-    ):
-        mock_process.return_value = "Hello! How can I help you?"
         await process_job(job_id)
 
     async with TestSessionLocal() as db:
