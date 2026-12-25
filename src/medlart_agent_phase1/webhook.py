@@ -154,7 +154,8 @@ async def handle_webhook(
 
     # M4: Mode gating - check if processing is allowed
     mode = await get_runtime_mode(db)
-    if not await is_processing_allowed(db, mode, conversation.status or "active"):
+    conv_status = str(conversation.status) if conversation.status else 'active'
+    if not await is_processing_allowed(db, mode, conv_status):
         return Response(status_code=200)
 
     # Persist Event and Job
