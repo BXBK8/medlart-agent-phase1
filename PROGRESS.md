@@ -113,3 +113,17 @@ Please advise on the preferred next step.
 ## Updated Next Action
 - M5, M6, and M7 are complete and verified. 
 - **Next Step**: Proceed to **M8** (Complete AI integration and conversation orchestration: structured outputs, intent classification, advanced sales progression) OR **M9** (Comprehensive evaluation suite with 120+ synthetic conversations). Awaiting operator direction.
+
+## M8 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `b0c48fe` on branch `feature/phase-2-instagram`
+- **Test Suite**: 52/52 tests passing.
+- **M8 Completed**: Complete AI integration and conversation orchestration.
+  - Created `src/medlart_agent_phase1/orchestration.py` with a strict Pydantic schema (`AIOrchestrationResponse`) forcing valid JSON output (intent, response_text, requires_human, extracted_procedure).
+  - Implemented deterministic enforcement: the worker strictly honors `requires_human` and specific intents (e.g., `medical_concern`) by immediately triggering a handoff, regardless of the AI's proposed text.
+  - Maintained defense-in-depth: the orchestrated response text is still passed through the existing `medical_safety_guard` and `pricing_output_guard` before being dispatched.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5, M6, M7, and M8 are complete and verified. 
+- **Next Step**: Proceed to **M9** (Comprehensive evaluation suite with 120+ synthetic conversations covering language policy, pricing discrepancies, safety guards, prompt injection, etc.) OR **M10** (Secure internal team interface). Awaiting operator direction.
