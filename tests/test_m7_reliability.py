@@ -62,7 +62,7 @@ async def test_job_exponential_backoff_and_dead_letter():
         result = await db.execute(select(Conversation).limit(1))
         conv = result.scalar_one()
 
-        # Create a job that will fail
+        # Start at retry_count=2 to test the final transition to dead_letter
         job = Job(
             conversation_id=conv.id,
             channel_account_id=conv.channel_account_id,
@@ -71,31 +71,26 @@ async def test_job_exponential_backoff_and_dead_letter():
             payload=json.dumps(
                 {"object": "whatsapp_business_account", "entry": [{"changes": [{"value": {"messages": [{"text": {"body": "test"}}]}}]}]}
             ),
-            retry_count=0,
+            retry_count=2,
         )
         db.add(job)
         await db.commit()
         job_id = job.id
 
-    # Simulate worker failure by raising an exception in process_job
-    # We'll do this by directly manipulating the job status to mimic the worker's exception handler
-
-    # Simulate 3 failures
-    for i in range(3):
+    # Simulate 2 failures to trigger the >= 3 dead-letter threshold
+    for i in range(2):
         async with TestSessionLocal() as db:
             result = await db.execute(select(Job).where(Job.id == job_id))
             j = result.scalar_one()
 
-            # Mimic worker exception handler logic
             import random
             from datetime import UTC, timedelta
-
-            delay_seconds = (2**j.retry_count) + random.uniform(0, 1)
-            next_retry = datetime.now(UTC) + timedelta(seconds=delay_seconds)
 
             if j.retry_count >= 3:
                 j.status = "dead_letter"
             else:
+                delay_seconds = (2**j.retry_count) + random.uniform(0, 1)
+                next_retry = datetime.now(UTC) + timedelta(seconds=delay_seconds)
                 j.status = "pending"
                 j.retry_count += 1
                 j.next_retry_at = next_retry

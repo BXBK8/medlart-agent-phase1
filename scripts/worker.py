@@ -152,7 +152,7 @@ async def worker_loop() -> None:
             result = await db.execute(
                 select(Job)
                 .where(Job.status == "pending")
-                .where(or_(Job.next_retry_at.is_(None), Job.next_retry_at <= now))
+                .where(or_(Job.next_retry_at.is_(None), Job.next_retry_at <= now))  # type: ignore[arg-type]
                 .order_by(Job.created_at.asc())
                 .limit(1)
                 .with_for_update(skip_locked=True)
