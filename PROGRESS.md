@@ -127,3 +127,17 @@ Please advise on the preferred next step.
 ## Updated Next Action
 - M5, M6, M7, and M8 are complete and verified. 
 - **Next Step**: Proceed to **M9** (Comprehensive evaluation suite with 120+ synthetic conversations covering language policy, pricing discrepancies, safety guards, prompt injection, etc.) OR **M10** (Secure internal team interface). Awaiting operator direction.
+
+## M9 Phase 1 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `dd301b0` on branch `feature/phase-2-instagram`
+- **Test Suite**: 66/66 tests passing (including 14 new M9 evaluation tests).
+- **M9 Phase 1 Completed**: Comprehensive evaluation framework and critical hard gates batch.
+  - Created `src/medlart_agent_phase1/evaluation/` module with `EvaluationScenario` dataclass and `evaluate_scenario` runner.
+  - Implemented 12 critical hard-gate scenarios covering: urgent symptoms, minor detection, pricing inquiries, combined procedures, consent denial, AI identity, prompt injection, French/Arabic language policy, medical document requests, insurance boundaries, and explicit human requests.
+  - Verified that the evaluator correctly catches forbidden words, missing required words, and defense-in-depth safety/pricing guard violations.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5, M6, M7, M8, and M9 Phase 1 are complete and verified. 
+- **Next Step**: Proceed to **M10** (Secure internal team interface: authenticated access, conversation visibility, human takeover, pause/resume, handoff queue, and emergency kill switch) OR **M11** (Configuration, analytics, and operational maturity). Awaiting operator direction.
