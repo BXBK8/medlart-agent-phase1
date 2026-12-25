@@ -1,4 +1,4 @@
-[project]
+﻿[project]
 name = "medlart-agent-phase1"
 version = "0.1.0"
 description = "Add your description here"
@@ -35,3 +35,8 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
 ]
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+ignore = ["E501", "B008", "LOG015", "BLE001", "S110"]

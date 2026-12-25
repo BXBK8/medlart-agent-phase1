@@ -1,4 +1,5 @@
-﻿from medlart_agent_phase1.models import Base, Contact, Conversation, Message, ConsentRecord
+﻿from medlart_agent_phase1.models import Base, Contact
+
 
 def test_models_exist():
     assert "contacts" in Base.metadata.tables

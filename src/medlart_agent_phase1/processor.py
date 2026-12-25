@@ -1,7 +1,8 @@
 ﻿import json
 import logging
-from medlart_agent_phase1.config import get_settings
+
 from medlart_agent_phase1.ai_adapter import get_ai_adapter
+from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.prompts import SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)

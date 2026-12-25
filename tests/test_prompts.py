@@ -1,5 +1,5 @@
-﻿import pytest
-from medlart_agent_phase1.prompts import SYSTEM_PROMPT
+﻿from medlart_agent_phase1.prompts import SYSTEM_PROMPT
+
 
 def test_system_prompt_enforces_language_policy():
     assert "Tunisian Arabic" in SYSTEM_PROMPT or "Tunisian Derja" in SYSTEM_PROMPT

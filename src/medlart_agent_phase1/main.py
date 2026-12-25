@@ -1,4 +1,5 @@
 ﻿from fastapi import FastAPI
+
 from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.webhook import router as webhook_router
 

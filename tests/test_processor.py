@@ -1,7 +1,10 @@
-﻿import pytest
-import json
+﻿import json
 from unittest.mock import AsyncMock, patch
+
+import pytest
+
 from medlart_agent_phase1.processor import process_inbound_message
+
 
 @pytest.mark.asyncio
 async def test_process_inbound_message_success():

@@ -1,10 +1,11 @@
-﻿import pytest
+﻿import httpx
+import pytest
 import pytest_asyncio
-import httpx
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy import select
-from medlart_agent_phase1.main import app
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
 from medlart_agent_phase1.database import get_db
+from medlart_agent_phase1.main import app
 from medlart_agent_phase1.models import Base, InboundEvent, Job
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"

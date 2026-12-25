@@ -1,6 +1,7 @@
 ﻿import pytest
-from medlart_agent_phase1.database import get_db, AsyncSessionLocal
-from medlart_agent_phase1.models import Contact, Conversation, ConsentRecord
+
+from medlart_agent_phase1.database import AsyncSessionLocal
+
 
 @pytest.mark.asyncio
 async def test_db_session_isolation():

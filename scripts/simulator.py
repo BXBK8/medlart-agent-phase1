@@ -1,6 +1,8 @@
-﻿import asyncio
-import argparse
+﻿import argparse
+import asyncio
+
 import httpx
+
 
 async def simulate_message(channel: str, sender_id: str, message_text: str):
     url = "http://127.0.0.1:8000/api/v1/webhook"

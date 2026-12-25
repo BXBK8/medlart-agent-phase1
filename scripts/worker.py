@@ -1,6 +1,8 @@
 ﻿import asyncio
 import logging
+
 from sqlalchemy import select, update
+
 from medlart_agent_phase1.database import AsyncSessionLocal
 from medlart_agent_phase1.models import Job
 from medlart_agent_phase1.processor import process_inbound_message

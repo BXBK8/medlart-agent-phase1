@@ -1,7 +1,9 @@
-﻿from fastapi import APIRouter, Request, Response, HTTPException, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+﻿import json
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
-import json
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import InboundEvent, Job
