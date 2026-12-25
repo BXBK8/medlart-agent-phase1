@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     meta_app_secret: str = ""
     admin_token: str = "default_admin_token"
     internal_api_key: str = "default_internal_key"
+    config_file_path: str = "src/medlart_agent_phase1/config_data/sample_config.json"
 
     # AI Provider Configuration
     ai_provider: str = "openai"
