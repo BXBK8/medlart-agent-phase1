@@ -50,3 +50,23 @@ class ConsentRecord(Base):
     action = Column(String(50), nullable=False)
     timestamp = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="consent_records")
+
+class InboundEvent(Base):
+    __tablename__ = "inbound_events"
+    id = Column(Integer, primary_key=True, index=True)
+    meta_message_id = Column(String(255), unique=True, nullable=False, index=True)
+    payload = Column(Text, nullable=False)
+    status = Column(String(50), default="received")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Job(Base):
+    __tablename__ = "jobs"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False)
+    event_id = Column(Integer, ForeignKey("inbound_events.id"), nullable=True)
+    job_type = Column(String(50), nullable=False)
+    status = Column(String(50), default="pending")
+    payload = Column(Text, nullable=True)
+    retry_count = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
