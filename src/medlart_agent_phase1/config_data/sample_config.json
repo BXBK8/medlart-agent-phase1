@@ -1,0 +1,27 @@
+﻿{
+  "version": "1.0.0",
+  "pricing": {
+    "version": "1.0.0",
+    "is_verified": false,
+    "procedures": [
+      {
+        "name": "Rhinoplasty",
+        "price_eur": 2500.0,
+        "description": "Standard rhinoplasty procedure",
+        "is_verified": false
+      }
+    ]
+  },
+  "consent": {
+    "version": "1.0.0",
+    "request_message": "Before we continue with any health-related discussion, we need your explicit consent to securely process your information. Please reply 'I consent' to proceed.",
+    "denied_message": "We respect your decision. We will not process your data.",
+    "withdrawn_message": "Your consent has been withdrawn. We will stop processing your data."
+  },
+  "escalation": {
+    "version": "1.0.0",
+    "human_coordinator_contact": "coordinator@medlart.tn",
+    "urgent_symptom_message": "This requires immediate medical attention. A human coordinator will contact you shortly.",
+    "minor_guardian_message": "As you are a minor, a parent or guardian must speak with our human coordinator."
+  }
+}
