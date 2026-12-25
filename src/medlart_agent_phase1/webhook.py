@@ -1,10 +1,12 @@
+import hashlib
+import hmac
 import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from medlart_agent_phase1.config import get_settings
+from medlart_agent_phase1.config import Settings, get_settings
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import (
     BusinessAccount,
@@ -17,21 +19,45 @@ from medlart_agent_phase1.models import (
 )
 
 router = APIRouter()
-settings = get_settings()
 
 
 @router.get("/webhook")
-async def verify_webhook(hub_mode: str | None = None, hub_challenge: str | None = None, hub_verify_token: str | None = None):
+async def verify_webhook(
+    hub_mode: str | None = None,
+    hub_challenge: str | None = None,
+    hub_verify_token: str | None = None,
+    settings: Settings = Depends(get_settings),
+):
     if hub_mode == "subscribe" and hub_verify_token == settings.webhook_verify_token:
         return int(hub_challenge) if hub_challenge else ""
     raise HTTPException(status_code=403, detail="Verification token mismatch")
 
 
 @router.post("/webhook")
-async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
-    payload = await request.json()
+async def handle_webhook(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    # M2: Signature Verification
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    raw_body = await request.body()
 
-    # 1. Identify Channel Account
+    if settings.meta_app_secret:
+        expected_signature = (
+            "sha256="
+            + hmac.new(
+                settings.meta_app_secret.encode("utf-8"),
+                raw_body,
+                hashlib.sha256,
+            ).hexdigest()
+        )
+        if not hmac.compare_digest(signature, expected_signature):
+            raise HTTPException(status_code=403, detail="Invalid signature")
+
+    payload = json.loads(raw_body)
+
+    # M1: Identify Channel Account
     object_type = payload.get("object")
     if object_type == "whatsapp_business_account":
         channel_type = ChannelType.WHATSAPP
@@ -53,7 +79,7 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     if not channel_id:
         raise HTTPException(status_code=400, detail="Missing sender identifier")
 
-    # Find or create BusinessAccount (default for now)
+    # Find or create BusinessAccount
     result = await db.execute(select(BusinessAccount).limit(1))
     business_account = result.scalar_one_or_none()
     if not business_account:
@@ -78,7 +104,7 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         db.add(channel_account)
         await db.flush()
 
-    # 2. Find or create Contact
+    # Find or create Contact
     result = await db.execute(
         select(Contact).where(
             Contact.channel_account_id == channel_account.id,
@@ -91,7 +117,7 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         db.add(contact)
         await db.flush()
 
-    # 3. Find or create active Conversation
+    # Find or create active Conversation
     result = await db.execute(
         select(Conversation).where(
             Conversation.contact_id == contact.id,
@@ -104,7 +130,7 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         db.add(conversation)
         await db.flush()
 
-    # 4. Extract meta_message_id for deduplication
+    # Extract meta_message_id for deduplication
     meta_message_id = None
     if object_type == "instagram":
         messaging = payload.get("entry", [{}])[0].get("messaging", [])
@@ -119,13 +145,13 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     if not meta_message_id:
         meta_message_id = f"fallback_{hash(json.dumps(payload))}"
 
-    # 5. Check for duplicate event
+    # Check for duplicate event
     result = await db.execute(select(InboundEvent).where(InboundEvent.meta_message_id == meta_message_id))
     existing_event = result.scalar_one_or_none()
     if existing_event:
         return Response(status_code=200)
 
-    # 6. Persist Event and Job
+    # Persist Event and Job
     new_event = InboundEvent(
         channel_account_id=channel_account.id,
         meta_message_id=meta_message_id,

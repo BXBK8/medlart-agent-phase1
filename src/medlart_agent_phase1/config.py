@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = "placeholder_whatsapp_token"
     database_url: str = "postgresql+asyncpg://user:password@localhost:5432/medlart"
     runtime_mode: str = "OFF"
+    meta_app_secret: str = ""
 
     # AI Provider Configuration
     ai_provider: str = "openai"  # "openai" or "anthropic"
