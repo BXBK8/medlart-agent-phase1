@@ -6,17 +6,34 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.main import app
-from medlart_agent_phase1.models import Base, InboundEvent, Job
+from medlart_agent_phase1.models import Base, BusinessAccount, ChannelAccount, ChannelType, InboundEvent, Job
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
 TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
 
+def seed_test_data(sync_conn):
+    from sqlalchemy.orm import Session
+
+    with Session(sync_conn) as session:
+        biz = BusinessAccount(name="Test MedlArt")
+        session.add(biz)
+        session.flush()
+        channel = ChannelAccount(
+            business_account_id=biz.id,
+            channel_type=ChannelType.WHATSAPP,
+            platform_account_id="mock_phone_id",
+        )
+        session.add(channel)
+        session.commit()
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(seed_test_data)
     yield
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
@@ -34,7 +51,18 @@ app.dependency_overrides[get_db] = override_get_db
 async def test_webhook_persistence_and_deduplication():
     payload = {
         "object": "whatsapp_business_account",
-        "entry": [{"changes": [{"value": {"messages": [{"id": "test_msg_123", "text": {"body": "Bonjour"}}]}}]}],
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "value": {
+                            "metadata": {"phone_number_id": "mock_phone_id"},
+                            "messages": [{"id": "test_msg_123", "from": "1234567890", "text": {"body": "Bonjour"}}],
+                        }
+                    }
+                ]
+            }
+        ],
     }
 
     transport = httpx.ASGITransport(app=app)
