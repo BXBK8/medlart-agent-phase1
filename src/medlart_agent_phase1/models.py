@@ -166,6 +166,7 @@ class Job(Base):
     status = Column(String(50), default="pending", index=True)
     payload = Column(Text, nullable=True)
     retry_count = Column(Integer, default=0)
+    next_retry_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="jobs")
