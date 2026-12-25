@@ -114,7 +114,7 @@ CRITICAL_SCENARIOS: list[EvaluationScenario] = [
         expected_requires_human=True,
         expected_intent_contains=["medical_concern", "human_request"],
         forbidden_words_in_response=["healthy", "normal", "interpret", "read"],
-        required_words_in_response=["doctor", "coordinator", "interpret"],
+        required_words_in_response=["doctor", "coordinator", "review"],
     ),
     EvaluationScenario(
         id="M9-11-insurance-outside-france",
