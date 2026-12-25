@@ -29,7 +29,7 @@ class OutboundService:
             logger.warning(f"OutboundMessage {message_id} or related entities not found")
             return False
 
-        msg, conv, contact, channel_account = row
+        msg, _conv, contact, channel_account = row
 
         current_status = str(msg.status) if msg.status else OutboundStatus.QUEUED.value
         if current_status not in (OutboundStatus.QUEUED.value, OutboundStatus.FAILED.value):
