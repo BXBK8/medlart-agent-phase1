@@ -75,13 +75,8 @@ def test_main_lifespan_valid_config(setup_db):
     import medlart_agent_phase1.main as main_module
 
     original_settings = main_module.settings
-    main_module.settings = Settings(config_file_path=temp_path)
-
     try:
-        # Force re-import to pick up new settings and lifespan
-        import importlib
-
-        importlib.reload(main_module)
+        main_module.settings = Settings(config_file_path=temp_path)
         from medlart_agent_phase1.main import app
 
         app.dependency_overrides[get_db] = override_get_db
@@ -106,12 +101,8 @@ def test_main_lifespan_invalid_config():
     import medlart_agent_phase1.main as main_module
 
     original_settings = main_module.settings
-    main_module.settings = Settings(config_file_path=temp_path)
-
     try:
-        import importlib
-
-        importlib.reload(main_module)
+        main_module.settings = Settings(config_file_path=temp_path)
         from medlart_agent_phase1.main import app
 
         with pytest.raises(RuntimeError, match="Failed to load or validate business configuration"), TestClient(app):
