@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import selectinload
 
+from medlart_agent_phase1.analytics import record_anonymous_metric
 from medlart_agent_phase1.business.consent import health_processing_allowed
 from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.business.escalation import detect_escalation
@@ -75,11 +76,13 @@ async def process_job(job_id: int) -> None:
         # M8: Deterministic escalation check FIRST
         escalation_reason = detect_escalation(message_text)
         if escalation_reason:
-            logger.info(f"Job {job.id}: escalation detected ({escalation_reason}), creating handoff")`n            record_anonymous_metric("escalation_triggered", 1, escalation_reason)
+            logger.info(f"Job {job.id}: escalation detected ({escalation_reason}), creating handoff")
+            record_anonymous_metric("escalation_triggered", 1, escalation_reason)
             conversation.status = "handoff"  # type: ignore[assignment]
             final_response = get_business_config().escalation.human_handoff_message
         elif not health_processing_allowed(conversation.consent_status or "pending"):  # type: ignore[arg-type]
-            logger.info(f"Job {job.id}: consent not granted, sending consent request")`n            record_anonymous_metric("consent_denied", 1, str(conversation.consent_status or "pending"))
+            logger.info(f"Job {job.id}: consent not granted, sending consent request")
+            record_anonymous_metric("consent_denied", 1, str(conversation.consent_status or "pending"))
             final_response = get_business_config().consent.request_message
         else:
             inbound_msg = Message(
@@ -101,24 +104,30 @@ async def process_job(job_id: int) -> None:
                 settings=settings,
             )
 
+            record_anonymous_metric("ai_intent_classified", 1, orchestrated.intent)
+
             # M8: Deterministic enforcement of AI proposals
             if orchestrated.requires_human or orchestrated.intent in ("medical_concern", "human_request"):
-                logger.info(f"Job {job.id}: AI requested human handoff (intent={orchestrated.intent})")`n                record_anonymous_metric("ai_requested_handoff", 1, orchestrated.intent)
+                logger.info(f"Job {job.id}: AI requested human handoff (intent={orchestrated.intent})")
+                record_anonymous_metric("ai_requested_handoff", 1, orchestrated.intent)
                 conversation.status = "handoff"  # type: ignore[assignment]
                 final_response = get_business_config().escalation.human_handoff_message
             else:
                 # Defense in depth: still run deterministic guards on the AI's proposed text
                 safe, reason = medical_safety_guard(orchestrated.response_text)
                 if not safe:
-                    logger.warning(f"Job {job.id}: safety guard rejected draft ({reason}), using fallback")`n                record_anonymous_metric("safety_guard_rejected", 1, reason)
+                    logger.warning(f"Job {job.id}: safety guard rejected draft ({reason}), using fallback")
+                    record_anonymous_metric("safety_guard_rejected", 1, reason)
                     final_response = get_business_config().escalation.safety_fallback_message
                 else:
                     pricing_safe, pricing_reason = pricing_output_guard(orchestrated.response_text)
                     if not pricing_safe:
-                        logger.warning(f"Job {job.id}: pricing output guard rejected draft ({pricing_reason}), using fallback")`n                    record_anonymous_metric("pricing_guard_rejected", 1, pricing_reason)
+                        logger.warning(f"Job {job.id}: pricing output guard rejected draft ({pricing_reason}), using fallback")
+                        record_anonymous_metric("pricing_guard_rejected", 1, pricing_reason)
                         final_response = get_business_config().escalation.pricing_fallback_message
                     else:
-                        final_response = orchestrated.response_text`n                    record_anonymous_metric("ai_response_accepted", 1, orchestrated.intent)
+                        final_response = orchestrated.response_text
+                        record_anonymous_metric("ai_response_accepted", 1, orchestrated.intent)
 
         outbound_msg_record = Message(
             conversation_id=conversation.id,

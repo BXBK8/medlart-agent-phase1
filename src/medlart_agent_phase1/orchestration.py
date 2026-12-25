@@ -4,6 +4,7 @@ import logging
 from pydantic import BaseModel, Field, ValidationError
 
 from medlart_agent_phase1.ai_adapter import get_ai_adapter
+from medlart_agent_phase1.analytics import record_anonymous_metric
 from medlart_agent_phase1.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,7 @@ async def orchestrate_response(
         return AIOrchestrationResponse(**parsed)
     except (json.JSONDecodeError, ValidationError) as e:
         logger.error(f"AI orchestration failed (JSON/Validation): {e}. Raw: {raw_response if 'raw_response' in locals() else 'N/A'}")
+        record_anonymous_metric("orchestration_failed", 1, "json_validation_error")
         return AIOrchestrationResponse(
             intent="other",
             response_text="I apologize, but I am experiencing a technical difficulty. A human coordinator will contact you shortly.",
