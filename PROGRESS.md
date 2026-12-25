@@ -98,3 +98,18 @@ Please advise on the preferred next step.
 ## Updated Next Action
 - M5 and M6 are complete and verified. 
 - **Next Step**: Proceed to M7 (Reliability and failure handling: bounded retries, dead-letter handling, duplicate protection) OR M8 (Complete AI integration and conversation orchestration). Awaiting operator direction.
+
+## M7 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `c167c9f` on branch `feature/phase-2-instagram`
+- **Test Suite**: 48/48 tests passing.
+- **M7 Completed**: Reliability and failure handling fully implemented in the background worker.
+  - Added `next_retry_at` column to `jobs` table (Alembic migration 006).
+  - Implemented bounded retries (max 3) with exponential backoff and jitter to prevent thundering herd problems.
+  - Implemented dead-letter handling: jobs exceeding max retries are safely quarantined to `dead_letter` status for manual operator inspection, preventing infinite retry loops.
+  - Ensured idempotency and duplicate protection via existing `idempotency_key` constraints and `skip_locked=True` polling.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5, M6, and M7 are complete and verified. 
+- **Next Step**: Proceed to **M8** (Complete AI integration and conversation orchestration: structured outputs, intent classification, advanced sales progression) OR **M9** (Comprehensive evaluation suite with 120+ synthetic conversations). Awaiting operator direction.
