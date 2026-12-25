@@ -1,5 +1,5 @@
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -18,15 +18,7 @@ from medlart_agent_phase1.models import (
     OutboundMessage,
     SystemState,
 )
-
-
-class MockAIAdapter:
-    def __init__(self, return_value: str):
-        self.return_value = return_value
-
-    async def generate_response(self, messages: list[dict[str, str]], system_prompt: str) -> str:
-        return self.return_value
-
+from medlart_agent_phase1.orchestration import AIOrchestrationResponse
 
 TEST_DATABASE_URL = "sqlite+aiosqlite://"
 from sqlalchemy.pool import StaticPool
@@ -99,8 +91,12 @@ async def test_consent_blocked_no_ai_call():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("Should not be called")
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+    mock_orchestrate = AsyncMock(
+        return_value=AIOrchestrationResponse(
+            intent="greeting", response_text="Should not be called", requires_human=False, extracted_procedure=None
+        )
+    )
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.orchestrate_response", mock_orchestrate):
         from scripts.worker import process_job
 
         await process_job(job_id)
@@ -134,8 +130,12 @@ async def test_escalation_urgent_creates_handoff():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("Should not be called")
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+    mock_orchestrate = AsyncMock(
+        return_value=AIOrchestrationResponse(
+            intent="greeting", response_text="Should not be called", requires_human=False, extracted_procedure=None
+        )
+    )
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.orchestrate_response", mock_orchestrate):
         from scripts.worker import process_job
 
         await process_job(job_id)
@@ -173,8 +173,12 @@ async def test_safety_guard_rejects_diagnosis():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("I diagnose you with a condition")
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+    mock_orchestrate = AsyncMock(
+        return_value=AIOrchestrationResponse(
+            intent="other", response_text="I diagnose you with a condition", requires_human=False, extracted_procedure=None
+        )
+    )
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.orchestrate_response", mock_orchestrate):
         from scripts.worker import process_job
 
         await process_job(job_id)
@@ -209,8 +213,12 @@ async def test_happy_path_outbound_persisted():
         await db.commit()
         job_id = job.id
 
-    mock_adapter = MockAIAdapter("Hello! How can I help you?")
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
+    mock_orchestrate = AsyncMock(
+        return_value=AIOrchestrationResponse(
+            intent="greeting", response_text="Hello! How can I help you?", requires_human=False, extracted_procedure=None
+        )
+    )
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.orchestrate_response", mock_orchestrate):
         from scripts.worker import process_job
 
         await process_job(job_id)
