@@ -1,0 +1,36 @@
+﻿version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: medlart_user
+      POSTGRES_PASSWORD: medlart_password
+      POSTGRES_DB: medlart
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://medlart_user:medlart_password@db:5432/medlart
+      - ENVIRONMENT=staging
+    depends_on:
+      - db
+    command: uv run alembic upgrade head && uv run uvicorn medlart_agent_phase1.main:app --host 0.0.0.0 --port 8000
+
+  worker:
+    build: .
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://medlart_user:medlart_password@db:5432/medlart
+      - ENVIRONMENT=staging
+    depends_on:
+      - db
+    command: uv run python scripts/worker.py
+
+volumes:
+  postgres_data:
