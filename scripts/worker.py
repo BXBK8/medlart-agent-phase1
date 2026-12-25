@@ -117,13 +117,13 @@ async def process_job(job_id: int) -> None:
                 safe, reason = medical_safety_guard(orchestrated.response_text)
                 if not safe:
                     logger.warning(f"Job {job.id}: safety guard rejected draft ({reason}), using fallback")
-                    record_anonymous_metric("safety_guard_rejected", 1, reason)
+                    record_anonymous_metric("safety_guard_rejected", 1, reason or "unknown_reason")
                     final_response = get_business_config().escalation.safety_fallback_message
                 else:
                     pricing_safe, pricing_reason = pricing_output_guard(orchestrated.response_text)
                     if not pricing_safe:
                         logger.warning(f"Job {job.id}: pricing output guard rejected draft ({pricing_reason}), using fallback")
-                        record_anonymous_metric("pricing_guard_rejected", 1, pricing_reason)
+                        record_anonymous_metric("pricing_guard_rejected", 1, pricing_reason or "unknown_reason")
                         final_response = get_business_config().escalation.pricing_fallback_message
                     else:
                         final_response = orchestrated.response_text
