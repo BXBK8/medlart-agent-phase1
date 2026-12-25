@@ -3,7 +3,8 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from medlart_agent_phase1.config import Settings
+from medlart_agent_phase1.config import Settings, get_settings
+from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import Base, BusinessAccount, ChannelAccount, ChannelType, Contact, Conversation, SystemState
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -46,14 +47,19 @@ async def setup_db():
         await conn.run_sync(Base.metadata.drop_all)
 
 
+async def override_get_db():
+    async with TestSessionLocal() as session:
+        yield session
+
+
 @pytest.mark.asyncio
 async def test_internal_health_endpoint():
     import httpx
 
     from medlart_agent_phase1.main import app
 
-    # Override settings for test
-    from medlart_agent_phase1.config import get_settings`n    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -73,11 +79,10 @@ async def test_internal_health_endpoint():
 async def test_internal_takeover_and_release():
     import httpx
 
-    from medlart_agent_phase1.database import get_db
     from medlart_agent_phase1.main import app
 
     app.dependency_overrides[get_db] = override_get_db
-    from medlart_agent_phase1.config import get_settings`n    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
+    app.dependency_overrides[get_settings] = lambda: Settings(internal_api_key=VALID_INTERNAL_KEY, admin_token="test_admin")
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -103,8 +108,3 @@ async def test_internal_takeover_and_release():
             result = await db.execute(select(Conversation).where(Conversation.id == 1))
             conv = result.scalar_one()
             assert conv.status == "active"
-
-
-async def override_get_db():
-    async with TestSessionLocal() as session:
-        yield session
