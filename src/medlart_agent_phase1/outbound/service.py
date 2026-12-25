@@ -3,7 +3,7 @@ import logging
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from medlart_agent_phase1.models import Contact, Conversation, OutboundMessage
+from medlart_agent_phase1.models import ChannelAccount, Contact, Conversation, OutboundMessage
 from medlart_agent_phase1.outbound.protocol import MessageProvider, OutboundStatus
 
 logger = logging.getLogger(__name__)
@@ -15,10 +15,12 @@ class OutboundService:
         self.provider = provider
 
     async def dispatch(self, message_id: int) -> bool:
+        # Eagerly join all required tables to prevent async lazy-loading (MissingGreenlet) errors
         result = await self.db.execute(
-            select(OutboundMessage, Conversation, Contact)
+            select(OutboundMessage, Conversation, Contact, ChannelAccount)
             .join(Conversation, OutboundMessage.conversation_id == Conversation.id)
             .join(Contact, Conversation.contact_id == Contact.id)
+            .join(ChannelAccount, OutboundMessage.channel_account_id == ChannelAccount.id)
             .where(OutboundMessage.id == message_id)
         )
         row = result.first()
@@ -27,7 +29,7 @@ class OutboundService:
             logger.warning(f"OutboundMessage {message_id} or related entities not found")
             return False
 
-        msg, conv, contact = row
+        msg, conv, contact, channel_account = row
 
         current_status = str(msg.status) if msg.status else OutboundStatus.QUEUED.value
         if current_status not in (OutboundStatus.QUEUED.value, OutboundStatus.FAILED.value):
@@ -39,7 +41,7 @@ class OutboundService:
 
         try:
             response = await self.provider.send_message(
-                channel_type=str(conv.channel_account.channel_type.value),
+                channel_type=str(channel_account.channel_type.value),
                 channel_id=str(contact.channel_id),
                 content=str(msg.content),
                 idempotency_key=str(msg.idempotency_key),
