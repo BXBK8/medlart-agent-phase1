@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import selectinload
 
+from medlart_agent_phase1.ai_adapter import get_ai_adapter
 from medlart_agent_phase1.business.consent import CONSENT_REQUEST_MESSAGE, health_processing_allowed
 from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.business.escalation import detect_escalation
@@ -92,8 +93,6 @@ async def process_job(job_id: int) -> None:
             ai_messages = history + [{"role": "user", "content": message_text}]
 
             settings = get_settings()
-            from medlart_agent_phase1.ai_adapter import get_ai_adapter
-
             adapter = get_ai_adapter(
                 provider=settings.ai_provider,
                 openai_key=settings.openai_api_key,
