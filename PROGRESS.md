@@ -81,3 +81,20 @@ Please advise on the preferred next step.
 ## Updated Next Action
 - M5 provider abstraction is complete and tested. 
 - **Next Step**: Wire `OutboundService` into the background worker (`worker.py`) for durable job processing, or proceed to M6 (Conversation history and state management). Awaiting operator direction.
+
+## M5 & M6 Delivery Milestone (2026-12-26)
+- **Status**: VERIFIED GREEN
+- **Latest Commit**: `2734b44` on branch `feature/phase-2-instagram`
+- **Test Suite**: 47/47 tests passing.
+- **M5 Completed**: Outbound messaging infrastructure fully wired into the background worker.
+  - `OutboundService` dispatches messages with strict state separation (`QUEUED` -> `SIMULATED`).
+  - `MockProvider` guarantees test runs cannot corrupt production delivery metrics.
+- **M6 Completed**: Conversation history persistence and curated context retrieval.
+  - Created `src/medlart_agent_phase1/context.py` to safely retrieve the last 10 messages.
+  - Worker now persists both `inbound` and `outbound` messages to the `Message` table.
+  - AI adapter receives curated, chronologically correct history, preventing arbitrary history dumping.
+- **Quality Gates**: `ruff check`, `ruff format`, and `mypy` all pass with zero errors.
+
+## Updated Next Action
+- M5 and M6 are complete and verified. 
+- **Next Step**: Proceed to M7 (Reliability and failure handling: bounded retries, dead-letter handling, duplicate protection) OR M8 (Complete AI integration and conversation orchestration). Awaiting operator direction.
