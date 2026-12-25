@@ -32,6 +32,9 @@ class EscalationConfig(BaseModel):
     human_coordinator_contact: str
     urgent_symptom_message: str
     minor_guardian_message: str
+    safety_fallback_message: str = "For your safety and to provide accurate information, I recommend discussing this directly with one of our licensed medical coordinators. I can help you schedule a consultation."
+    pricing_fallback_message: str = "For accurate and up-to-date pricing information, I recommend scheduling a consultation with one of our coordinators who can provide you with a personalized quote."
+    human_handoff_message: str = "Thank you for your message. A human coordinator will contact you shortly."
 
 
 class BusinessConfiguration(BaseModel):
@@ -63,7 +66,6 @@ class ConfigManager:
     @property
     def config(self) -> BusinessConfiguration:
         if self._config is None:
-            # Fallback to default empty config if not loaded (for testing)
             self._config = BusinessConfiguration(
                 version="0.0.0",
                 pricing=PricingCatalogue(version="0.0.0", is_verified=False),

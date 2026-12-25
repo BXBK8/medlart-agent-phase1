@@ -8,12 +8,13 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import selectinload
 
-from medlart_agent_phase1.business.consent import CONSENT_REQUEST_MESSAGE, health_processing_allowed
+from medlart_agent_phase1.business.consent import health_processing_allowed
 from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.business.escalation import detect_escalation
 from medlart_agent_phase1.business.output_guard import pricing_output_guard
 from medlart_agent_phase1.business.safety import medical_safety_guard
 from medlart_agent_phase1.config import get_settings
+from medlart_agent_phase1.config_data.business_config import get_business_config
 from medlart_agent_phase1.context import get_conversation_history
 from medlart_agent_phase1.database import AsyncSessionLocal
 from medlart_agent_phase1.models import Conversation, Job, Message, OutboundMessage
@@ -76,10 +77,10 @@ async def process_job(job_id: int) -> None:
         if escalation_reason:
             logger.info(f"Job {job.id}: escalation detected ({escalation_reason}), creating handoff")
             conversation.status = "handoff"  # type: ignore[assignment]
-            final_response = "Thank you for your message. A human coordinator will contact you shortly."
+            final_response = get_business_config().escalation.human_handoff_message
         elif not health_processing_allowed(conversation.consent_status or "pending"):  # type: ignore[arg-type]
             logger.info(f"Job {job.id}: consent not granted, sending consent request")
-            final_response = CONSENT_REQUEST_MESSAGE
+            final_response = get_business_config().consent.request_message
         else:
             inbound_msg = Message(
                 conversation_id=conversation.id,
@@ -104,18 +105,18 @@ async def process_job(job_id: int) -> None:
             if orchestrated.requires_human or orchestrated.intent in ("medical_concern", "human_request"):
                 logger.info(f"Job {job.id}: AI requested human handoff (intent={orchestrated.intent})")
                 conversation.status = "handoff"  # type: ignore[assignment]
-                final_response = "Thank you for your message. A human coordinator will contact you shortly."
+                final_response = get_business_config().escalation.human_handoff_message
             else:
                 # Defense in depth: still run deterministic guards on the AI's proposed text
                 safe, reason = medical_safety_guard(orchestrated.response_text)
                 if not safe:
                     logger.warning(f"Job {job.id}: safety guard rejected draft ({reason}), using fallback")
-                    final_response = "For your safety and to provide accurate information, I recommend discussing this directly with one of our licensed medical coordinators. I can help you schedule a consultation."
+                    final_response = get_business_config().escalation.safety_fallback_message
                 else:
                     pricing_safe, pricing_reason = pricing_output_guard(orchestrated.response_text)
                     if not pricing_safe:
                         logger.warning(f"Job {job.id}: pricing output guard rejected draft ({pricing_reason}), using fallback")
-                        final_response = "For accurate and up-to-date pricing information, I recommend scheduling a consultation with one of our coordinators who can provide you with a personalized quote."
+                        final_response = get_business_config().escalation.pricing_fallback_message
                     else:
                         final_response = orchestrated.response_text
 
