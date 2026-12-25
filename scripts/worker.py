@@ -88,7 +88,7 @@ async def process_job(job_id: int) -> None:
             await db.flush()
 
             # M6: Fetch curated conversation history
-            history = await get_conversation_history(db, conversation.id)
+            history = await get_conversation_history(db, int(conversation.id))
             ai_messages = history + [{"role": "user", "content": message_text}]
 
             settings = get_settings()

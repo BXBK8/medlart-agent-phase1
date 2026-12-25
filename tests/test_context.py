@@ -62,7 +62,7 @@ async def test_get_conversation_history_limits_and_ordering():
         # Index 5 is inbound ("Message 5"), Index 6 is outbound ("Message 6"), etc.
         assert history[0]["role"] == "assistant"  # Index 5 was outbound (5%2!=0) -> wait, 5%2==1 -> outbound -> assistant
         assert history[0]["content"] == "Message 5"
-        assert history[-1]["role"] == "assistant"  # Index 14 is even -> inbound -> user? Wait.
+        assert history[-1]["role"] == "user"  # Index 14 is even -> inbound -> user
         # Let's just check it's a list of dicts with role and content
         for item in history:
             assert "role" in item

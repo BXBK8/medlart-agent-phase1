@@ -6,6 +6,15 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+
+class MockAIAdapter:
+    def __init__(self, return_value: str):
+        self.return_value = return_value
+
+    async def generate_response(self, messages: list[dict[str, str]], system_prompt: str) -> str:
+        return self.return_value
+
+
 from medlart_agent_phase1.models import (
     Base,
     BusinessAccount,
@@ -90,7 +99,8 @@ async def test_consent_blocked_no_ai_call():
         await db.commit()
         job_id = job.id
 
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.process_inbound_message") as mock_process:
+    mock_adapter = MockAIAdapter("Mocked AI Response")
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
         from scripts.worker import process_job
 
         await process_job(job_id)
@@ -125,7 +135,8 @@ async def test_escalation_urgent_creates_handoff():
         await db.commit()
         job_id = job.id
 
-    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.process_inbound_message") as mock_process:
+    mock_adapter = MockAIAdapter("Mocked AI Response")
+    with patch("scripts.worker.AsyncSessionLocal", TestSessionLocal), patch("scripts.worker.get_ai_adapter", return_value=mock_adapter):
         from scripts.worker import process_job
 
         await process_job(job_id)
