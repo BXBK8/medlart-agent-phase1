@@ -58,11 +58,11 @@ async def test_internal_health_endpoint():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         # Test without key
-        response = await client.get("/internal/health")
+        response = await client.get("/api/v1/internal/health")
         assert response.status_code == 403
 
         # Test with valid key
-        response = await client.get("/internal/health", headers={"X-Internal-Api-Key": VALID_INTERNAL_KEY})
+        response = await client.get("/api/v1/internal/health", headers={"X-Internal-Api-Key": VALID_INTERNAL_KEY})
         assert response.status_code == 200
         data = response.json()
         assert data["runtime_mode"] == "LIVE"
@@ -84,7 +84,7 @@ async def test_internal_takeover_and_release():
         headers = {"X-Internal-Api-Key": VALID_INTERNAL_KEY}
 
         # Takeover
-        response = await client.post("/internal/conversations/1/takeover?human_user_id=agent_smith", headers=headers)
+        response = await client.post("/api/v1/internal/conversations/1/takeover?human_user_id=agent_smith", headers=headers)
         assert response.status_code == 200
         assert response.json()["status"] == "success"
 
@@ -95,7 +95,7 @@ async def test_internal_takeover_and_release():
             assert conv.status == "paused"
 
         # Release
-        response = await client.post("/internal/conversations/1/release", headers=headers)
+        response = await client.post("/api/v1/internal/conversations/1/release", headers=headers)
         assert response.status_code == 200
 
         # Verify status changed back
