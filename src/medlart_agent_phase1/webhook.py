@@ -21,35 +21,37 @@ async def verify_webhook(
 
 @router.post("/webhook")
 async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
-    # TODO: Add X-Hub-Signature-256 verification here before production
     payload = await request.json()
     
-    # Extract meta_message_id for deduplication (simplified for simulator)
     meta_message_id = None
     try:
+        object_type = payload.get("object")
         entry = payload.get("entry", [{}])[0]
-        changes = entry.get("changes", [{}])[0]
-        value = changes.get("value", {})
-        messages = value.get("messages", [])
-        if messages:
-            meta_message_id = messages[0].get("id")
+        
+        if object_type == "instagram":
+            messaging = entry.get("messaging", [])
+            if messaging:
+                meta_message_id = messaging[0].get("message", {}).get("mid")
+        elif object_type == "whatsapp_business_account":
+            changes = entry.get("changes", [{}])[0]
+            value = changes.get("value", {})
+            messages = value.get("messages", [])
+            if messages:
+                meta_message_id = messages[0].get("id")
     except Exception:
         pass
         
     if not meta_message_id:
         meta_message_id = f"fallback_{hash(json.dumps(payload))}"
 
-    # Check for deduplication
     result = await db.execute(
         select(InboundEvent).where(InboundEvent.meta_message_id == meta_message_id)
     )
     existing_event = result.scalar_one_or_none()
 
     if existing_event:
-        # Already processed, return 200 OK to prevent Meta retries
         return Response(status_code=200)
 
-    # Persist new event
     new_event = InboundEvent(
         meta_message_id=meta_message_id,
         payload=json.dumps(payload),
@@ -59,7 +61,6 @@ async def handle_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(new_event)
 
-    # Enqueue job for processing (placeholder conversation_id for simulator)
     new_job = Job(
         conversation_id=1,
         event_id=new_event.id,

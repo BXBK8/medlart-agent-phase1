@@ -6,6 +6,7 @@ from medlart_agent_phase1.processor import process_inbound_message
 @pytest.mark.asyncio
 async def test_process_inbound_message_success():
     mock_payload = json.dumps({
+        "object": "whatsapp_business_account",
         "entry": [{
             "changes": [{
                 "value": {
@@ -34,3 +35,30 @@ async def test_process_inbound_message_invalid_payload():
         response = await process_inbound_message(mock_payload)
         assert "technical difficulties" in response
         mock_get_adapter.assert_not_called()
+
+@pytest.mark.asyncio
+async def test_process_inbound_message_instagram_success():
+    mock_payload = json.dumps({
+        "object": "instagram",
+        "entry": [{
+            "id": "test_ig_id",
+            "time": 1234567890,
+            "messaging": [{
+                "sender": {"id": "sender_ig_id"},
+                "recipient": {"id": "recipient_ig_id"},
+                "timestamp": 1234567890,
+                "message": {"mid": "ig_msg_123", "text": "Bonjour, je suis intéressé par Instagram."}
+            }]
+        }]
+    })
+    
+    with patch('medlart_agent_phase1.processor.get_ai_adapter') as mock_get_adapter:
+        mock_adapter = AsyncMock()
+        mock_adapter.generate_response.return_value = "Bonjour! Je suis l'assistant MedlArt sur Instagram."
+        mock_get_adapter.return_value = mock_adapter
+        
+        response = await process_inbound_message(mock_payload)
+        
+        assert "Instagram" in response
+        mock_get_adapter.assert_called_once()
+        mock_adapter.generate_response.assert_called_once()

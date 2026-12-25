@@ -12,12 +12,19 @@ async def process_inbound_message(payload_str: str) -> str:
         
         message_text = ""
         try:
+            object_type = payload.get("object")
             entry = payload.get("entry", [{}])[0]
-            changes = entry.get("changes", [{}])[0]
-            value = changes.get("value", {})
-            messages = value.get("messages", [])
-            if messages:
-                message_text = messages[0].get("text", {}).get("body", "")
+            
+            if object_type == "instagram":
+                messaging = entry.get("messaging", [])
+                if messaging:
+                    message_text = messaging[0].get("message", {}).get("text", "")
+            elif object_type == "whatsapp_business_account":
+                changes = entry.get("changes", [{}])[0]
+                value = changes.get("value", {})
+                messages = value.get("messages", [])
+                if messages:
+                    message_text = messages[0].get("text", {}).get("body", "")
         except Exception as e:
             logger.warning(f"Could not extract message text: {e}")
             message_text = "Hello"
