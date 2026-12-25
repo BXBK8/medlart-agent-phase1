@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import uuid
 
@@ -12,9 +13,9 @@ from medlart_agent_phase1.business.output_guard import pricing_output_guard
 from medlart_agent_phase1.business.safety import medical_safety_guard
 from medlart_agent_phase1.database import AsyncSessionLocal
 from medlart_agent_phase1.models import Conversation, Job, OutboundMessage
+from medlart_agent_phase1.outbound import MockProvider, OutboundService, OutboundStatus
 from medlart_agent_phase1.processor import process_inbound_message
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -38,7 +39,6 @@ async def process_job(job_id: int) -> None:
             await db.commit()
             return
 
-        # M4: Re-check mode and conversation status (may have changed while queued)
         mode = await get_runtime_mode(db)
         if not await is_processing_allowed(db, mode, str(conversation.status or "active")):
             logger.info(f"Job {job.id}: processing not allowed (mode={mode}, status={conversation.status}), skipping")
@@ -53,10 +53,16 @@ async def process_job(job_id: int) -> None:
                 channel_account_id=job.channel_account_id,
                 content=CONSENT_REQUEST_MESSAGE,
                 message_type="text",
-                status="pending",
+                status=OutboundStatus.QUEUED.value,
                 idempotency_key=str(uuid.uuid4()),
             )
             db.add(outbound)
+            await db.commit()
+            await db.refresh(outbound)
+
+            service = OutboundService(db=db, provider=MockProvider())
+            await service.dispatch(outbound.id)
+
             await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
             await db.commit()
             return
@@ -64,8 +70,6 @@ async def process_job(job_id: int) -> None:
         payload = str(job.payload or "")
         message_text = ""
         try:
-            import json
-
             payload_dict = json.loads(payload)
             object_type = payload_dict.get("object")
             entry = payload_dict.get("entry", [{}])[0]
@@ -91,10 +95,16 @@ async def process_job(job_id: int) -> None:
                 channel_account_id=job.channel_account_id,
                 content="Thank you for your message. A human coordinator will contact you shortly.",
                 message_type="text",
-                status="pending",
+                status=OutboundStatus.QUEUED.value,
                 idempotency_key=str(uuid.uuid4()),
             )
             db.add(outbound)
+            await db.commit()
+            await db.refresh(outbound)
+
+            service = OutboundService(db=db, provider=MockProvider())
+            await service.dispatch(outbound.id)
+
             await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
             await db.commit()
             return
@@ -117,10 +127,16 @@ async def process_job(job_id: int) -> None:
             channel_account_id=job.channel_account_id,
             content=final_response,
             message_type="text",
-            status="pending",
+            status=OutboundStatus.QUEUED.value,
             idempotency_key=str(uuid.uuid4()),
         )
         db.add(outbound)
+        await db.commit()
+        await db.refresh(outbound)
+
+        service = OutboundService(db=db, provider=MockProvider())
+        await service.dispatch(outbound.id)
+
         await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
         await db.commit()
         logger.info(f"Job {job.id} completed successfully.")

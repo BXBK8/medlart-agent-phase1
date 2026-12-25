@@ -108,7 +108,7 @@ class OutboundMessage(Base):
     channel_account_id = Column(Integer, ForeignKey("channel_accounts.id"), nullable=False, index=True)
     content = Column(Text, nullable=False)
     message_type = Column(String(50), default="text")
-    status = Column(String(50), default="pending")
+    status = Column(String(50), default="queued")
     idempotency_key = Column(String(255), unique=True, nullable=False, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="outbound_messages")
