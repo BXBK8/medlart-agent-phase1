@@ -216,4 +216,4 @@ async def test_happy_path_outbound_persisted():
         outbound = (await db.execute(select(OutboundMessage))).scalars().first()
         assert outbound is not None
         assert outbound.content == "Hello! How can I help you?"
-        assert outbound.status == "pending"
+        assert outbound.status == "simulated"

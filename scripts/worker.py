@@ -61,7 +61,7 @@ async def process_job(job_id: int) -> None:
             await db.refresh(outbound)
 
             service = OutboundService(db=db, provider=MockProvider())
-            await service.dispatch(outbound.id)
+            await service.dispatch(int(outbound.id))
 
             await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
             await db.commit()
@@ -103,7 +103,7 @@ async def process_job(job_id: int) -> None:
             await db.refresh(outbound)
 
             service = OutboundService(db=db, provider=MockProvider())
-            await service.dispatch(outbound.id)
+            await service.dispatch(int(outbound.id))
 
             await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
             await db.commit()
@@ -135,7 +135,7 @@ async def process_job(job_id: int) -> None:
         await db.refresh(outbound)
 
         service = OutboundService(db=db, provider=MockProvider())
-        await service.dispatch(outbound.id)
+        await service.dispatch(int(outbound.id))
 
         await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
         await db.commit()
