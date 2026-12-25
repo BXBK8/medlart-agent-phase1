@@ -40,6 +40,7 @@ class ChannelAccount(Base):
     conversations = relationship("Conversation", back_populates="channel_account")
     inbound_events = relationship("InboundEvent", back_populates="channel_account")
     jobs = relationship("Job", back_populates="channel_account")
+    outbound_messages = relationship("OutboundMessage", back_populates="channel_account")
 
 
 class Contact(Base):
@@ -73,6 +74,7 @@ class Conversation(Base):
     messages = relationship("Message", back_populates="conversation")
     consent_records = relationship("ConsentRecord", back_populates="conversation")
     jobs = relationship("Job", back_populates="conversation")
+    outbound_messages = relationship("OutboundMessage", back_populates="conversation")
 
 
 class Message(Base):
@@ -95,6 +97,20 @@ class ConsentRecord(Base):
     details = Column(Text, nullable=True)
     timestamp = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="consent_records")
+
+
+class OutboundMessage(Base):
+    __tablename__ = "outbound_messages"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
+    channel_account_id = Column(Integer, ForeignKey("channel_accounts.id"), nullable=False, index=True)
+    content = Column(Text, nullable=False)
+    message_type = Column(String(50), default="text")
+    status = Column(String(50), default="pending")
+    idempotency_key = Column(String(255), unique=True, nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    conversation = relationship("Conversation", back_populates="outbound_messages")
+    channel_account = relationship("ChannelAccount", back_populates="outbound_messages")
 
 
 class InboundEvent(Base):
