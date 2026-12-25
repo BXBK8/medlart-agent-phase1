@@ -1,4 +1,4 @@
-from medlart_agent_phase1.business.consent import CONSENT_REQUEST_MESSAGE, health_processing_allowed
+from medlart_agent_phase1.business.consent import get_consent_request_message, health_processing_allowed
 from medlart_agent_phase1.business.escalation import (
     REASON_COMPLAINT,
     REASON_HUMAN_REQUEST,
@@ -21,8 +21,8 @@ def test_consent_blocks_non_granted_states():
 
 
 def test_consent_request_message_present():
-    assert isinstance(CONSENT_REQUEST_MESSAGE, str)
-    assert len(CONSENT_REQUEST_MESSAGE) > 20
+    assert isinstance(get_consent_request_message(), str)
+    assert len(get_consent_request_message()) > 20
 
 
 def test_escalation_detects_urgent_first():
