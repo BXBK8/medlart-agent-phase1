@@ -11,10 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from medlart_agent_phase1.config import Settings, get_settings
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.main import app
-from medlart_agent_phase1.models import Base, BusinessAccount, ChannelAccount, ChannelType, InboundEvent, Job
+from medlart_agent_phase1.models import Base, BusinessAccount, ChannelAccount, ChannelType, InboundEvent, Job, SystemState
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
-test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+TEST_DATABASE_URL = "sqlite+aiosqlite://"
+from sqlalchemy.pool import StaticPool
+
+test_engine = create_async_engine(TEST_DATABASE_URL, echo=False, connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
 TEST_SECRET = "test_secret_key"
@@ -40,6 +42,9 @@ def seed_test_data(sync_conn):
             platform_account_id="mock_phone_id",
         )
         session.add(channel)
+        session.flush()
+        state = SystemState(id=1, runtime_mode="LIVE")
+        session.add(state)
         session.commit()
 
 

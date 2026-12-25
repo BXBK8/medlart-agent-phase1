@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import selectinload
 
 from medlart_agent_phase1.business.consent import CONSENT_REQUEST_MESSAGE, health_processing_allowed
+from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.business.escalation import detect_escalation
 from medlart_agent_phase1.business.output_guard import pricing_output_guard
 from medlart_agent_phase1.business.safety import medical_safety_guard
@@ -34,6 +35,14 @@ async def process_job(job_id: int) -> None:
         if not conversation:
             logger.error(f"Conversation {job.conversation_id} not found for job {job.id}")
             await db.execute(update(Job).where(Job.id == job.id).values(status="failed"))
+            await db.commit()
+            return
+
+        # M4: Re-check mode and conversation status (may have changed while queued)
+        mode = await get_runtime_mode(db)
+        if not await is_processing_allowed(db, mode, str(conversation.status or "active")):
+            logger.info(f"Job {job.id}: processing not allowed (mode={mode}, status={conversation.status}), skipping")
+            await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))
             await db.commit()
             return
 

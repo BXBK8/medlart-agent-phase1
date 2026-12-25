@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.config import Settings, get_settings
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import (
@@ -149,6 +150,11 @@ async def handle_webhook(
     result = await db.execute(select(InboundEvent).where(InboundEvent.meta_message_id == meta_message_id))
     existing_event = result.scalar_one_or_none()
     if existing_event:
+        return Response(status_code=200)
+
+    # M4: Mode gating - check if processing is allowed
+    mode = await get_runtime_mode(db)
+    if not await is_processing_allowed(db, mode, conversation.status or "active"):
         return Response(status_code=200)
 
     # Persist Event and Job

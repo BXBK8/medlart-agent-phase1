@@ -16,10 +16,13 @@ from medlart_agent_phase1.models import (
     Conversation,
     Job,
     OutboundMessage,
+    SystemState,
 )
 
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
-test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
+TEST_DATABASE_URL = "sqlite+aiosqlite://"
+from sqlalchemy.pool import StaticPool
+
+test_engine = create_async_engine(TEST_DATABASE_URL, echo=False, connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestSessionLocal = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -46,6 +49,9 @@ def seed_test_data(sync_conn):
             consent_status=ConsentStatus.GRANTED,
         )
         session.add(conversation)
+        session.flush()
+        state = SystemState(id=1, runtime_mode="LIVE")
+        session.add(state)
         session.commit()
 
 

@@ -75,6 +75,8 @@ class Conversation(Base):
     consent_records = relationship("ConsentRecord", back_populates="conversation")
     jobs = relationship("Job", back_populates="conversation")
     outbound_messages = relationship("OutboundMessage", back_populates="conversation")
+    handoffs = relationship("Handoff", back_populates="conversation")
+    takeover_events = relationship("TakeoverEvent", back_populates="conversation")
 
 
 class Message(Base):
@@ -111,6 +113,36 @@ class OutboundMessage(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     conversation = relationship("Conversation", back_populates="outbound_messages")
     channel_account = relationship("ChannelAccount", back_populates="outbound_messages")
+
+
+class SystemState(Base):
+    __tablename__ = "system_state"
+    id = Column(Integer, primary_key=True)
+    runtime_mode = Column(String(50), nullable=False, default="OFF")
+    updated_at = Column(DateTime, default=datetime.utcnow)
+    updated_by = Column(String(100), nullable=True)
+
+
+class Handoff(Base):
+    __tablename__ = "handoffs"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
+    reason = Column(String(100), nullable=False)
+    triggered_at = Column(DateTime, default=datetime.utcnow)
+    resolved_at = Column(DateTime, nullable=True)
+    resolved_by = Column(String(100), nullable=True)
+    conversation = relationship("Conversation", back_populates="handoffs")
+
+
+class TakeoverEvent(Base):
+    __tablename__ = "takeover_events"
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
+    human_user_id = Column(String(100), nullable=True)
+    started_at = Column(DateTime, default=datetime.utcnow)
+    ended_at = Column(DateTime, nullable=True)
+    source = Column(String(50), nullable=True)
+    conversation = relationship("Conversation", back_populates="takeover_events")
 
 
 class InboundEvent(Base):
