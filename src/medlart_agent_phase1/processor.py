@@ -13,25 +13,38 @@ async def process_inbound_message(payload_str: str) -> str:
         payload = json.loads(payload_str)
 
         message_text = ""
-        try:
-            object_type = payload.get("object")
-            entry = payload.get("entry", [{}])[0]
+        attachments = []
+        platform = None
 
-            if object_type == "instagram":
-                messaging = entry.get("messaging", [])
-                if messaging:
-                    message_text = messaging[0].get("message", {}).get("text", "")
-            elif object_type == "whatsapp_business_account":
-                changes = entry.get("changes", [{}])[0]
-                value = changes.get("value", {})
-                messages = value.get("messages", [])
-                if messages:
-                    message_text = messages[0].get("text", {}).get("body", "")
-        except Exception as e:
-            logger.warning(f"Could not extract message text: {e}")
-            message_text = "Hello"
+        # Detect payload version
+        if isinstance(payload, dict) and payload.get("payload_version") == 2:
+            # New sanitized format
+            message_text = payload.get("text", "")
+            attachments = payload.get("attachments", [])
+            platform = payload.get("platform")
+            logger.info(f"Processing v2 payload: platform={platform}, attachments={len(attachments)}")
+        else:
+            # Old raw webhook format (backward compatibility)
+            try:
+                object_type = payload.get("object")
+                platform = "instagram" if object_type == "instagram" else "whatsapp" if object_type == "whatsapp_business_account" else None
+                entry = payload.get("entry", [{}])[0]
 
-        if not message_text:
+                if object_type == "instagram":
+                    messaging = entry.get("messaging", [])
+                    if messaging:
+                        message_text = messaging[0].get("message", {}).get("text", "")
+                elif object_type == "whatsapp_business_account":
+                    changes = entry.get("changes", [{}])[0]
+                    value = changes.get("value", {})
+                    messages = value.get("messages", [])
+                    if messages:
+                        message_text = messages[0].get("text", {}).get("body", "")
+            except Exception as e:
+                logger.warning(f"Could not extract message text from raw payload: {e}")
+                message_text = "Hello"
+
+        if not message_text and not attachments:
             return "Thank you for contacting MedlArt. How can we assist you today?"
 
         settings = get_settings()
@@ -43,7 +56,14 @@ async def process_inbound_message(payload_str: str) -> str:
             anthropic_model=settings.anthropic_model,
         )
 
-        ai_messages = [{"role": "user", "content": message_text}]
+        # Build user message content
+        user_content = message_text
+        if attachments:
+            # Phase 2/3: Add attachment descriptions here
+            attachment_summary = f"[Received {len(attachments)} attachment(s): {', '.join(a['type'] for a in attachments)}]"
+            user_content = f"{message_text} {attachment_summary}".strip() if message_text else attachment_summary
+
+        ai_messages = [{"role": "user", "content": user_content}]
         response_text = await adapter.generate_response(messages=ai_messages, system_prompt=SYSTEM_PROMPT)
         return response_text
 

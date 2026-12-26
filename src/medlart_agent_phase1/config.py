@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     internal_api_key: str = "default_internal_key"
     config_file_path: str = "src/medlart_agent_phase1/config_data/sample_config.json"
 
+    # Media Processing Limits
+    max_media_file_size: int = 20971520  # 20 MB
+    max_voice_duration_seconds: int = 600  # 10 minutes
+    supported_image_formats: list[str] = ["jpg", "jpeg", "png", "gif", "webp"]
+    supported_audio_formats: list[str] = ["mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm", "ogg", "flac"]
+
     # AI Provider Configuration
     ai_provider: str = "openai"
     openai_api_key: str = ""

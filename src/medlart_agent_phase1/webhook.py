@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.config import Settings, get_settings
 from medlart_agent_phase1.database import get_db
+from medlart_agent_phase1.media import sanitize_webhook_payload
 from medlart_agent_phase1.models import (
     BusinessAccount,
     ChannelAccount,
@@ -159,10 +160,13 @@ async def handle_webhook(
         return Response(status_code=200)
 
     # Persist Event and Job
+    sanitized_payload = sanitize_webhook_payload(payload)
+    sanitized_json = json.dumps(sanitized_payload)
+
     new_event = InboundEvent(
         channel_account_id=channel_account.id,
         meta_message_id=meta_message_id,
-        payload=json.dumps(payload),
+        payload=sanitized_json,
         status="received",
     )
     db.add(new_event)
@@ -174,7 +178,7 @@ async def handle_webhook(
         event_id=new_event.id,
         job_type="process_inbound_message",
         status="pending",
-        payload=json.dumps(payload),
+        payload=sanitized_json,
     )
     db.add(new_job)
     await db.commit()
