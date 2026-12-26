@@ -81,6 +81,7 @@ def test_main_lifespan_valid_config(setup_db):
         from medlart_agent_phase1.config import get_settings
 
         app.dependency_overrides[get_db] = override_get_db
+        test_settings = Settings(config_file_path=temp_path)
         app.dependency_overrides[get_settings] = lambda: test_settings
 
         with TestClient(app) as client:

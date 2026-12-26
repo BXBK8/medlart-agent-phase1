@@ -103,5 +103,5 @@ async def test_admin_invalid_token():
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        response = await client.get("/internal/health", headers={"X-Internal-Api-Key": "wrong_token"})
+        response = await client.get("/api/v1/internal/health", headers={"X-Internal-Api-Key": "wrong_token"})
         assert response.status_code == 403
