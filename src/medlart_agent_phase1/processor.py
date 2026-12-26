@@ -57,7 +57,7 @@ async def process_inbound_message(payload_str: str) -> str:
                     if not media_id:
                         continue
 
-                    audio_bytes, mime_type = await download_media(media_id, platform)
+                    audio_bytes, mime_type = await download_media(media_id, platform or "unknown")
 
                     # Basic format validation
                     if not any(fmt in mime_type for fmt in ["audio", "mp3", "mp4", "ogg", "wav", "m4a", "webm", "mpeg"]):

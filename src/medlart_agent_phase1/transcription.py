@@ -26,13 +26,21 @@ async def transcribe_audio(audio_bytes: bytes, language: str | None = None) -> s
     audio_file.name = "audio.mp3"  # Filename hint for the API
 
     try:
-        transcript = await client.audio.transcriptions.create(
-            model="gpt-transcribe",
-            file=audio_file,
-            language=language,  # Optional: "fr", "en", "ar". None for auto-detect.
-            prompt=MEDLART_VOCABULARY,
-            response_format="text",
-        )
+        if language:
+            transcript = await client.audio.transcriptions.create(
+                model="gpt-transcribe",
+                file=audio_file,
+                language=language,
+                prompt=MEDLART_VOCABULARY,
+                response_format="text",
+            )
+        else:
+            transcript = await client.audio.transcriptions.create(
+                model="gpt-transcribe",
+                file=audio_file,
+                prompt=MEDLART_VOCABULARY,
+                response_format="text",
+            )
         return transcript.strip() if transcript else ""
     except Exception as e:
         logger.error(f"Audio transcription failed: {e}")
