@@ -157,7 +157,7 @@ async def process_job(job_id: int) -> None:
         if str(channel_account.channel_type.value) == "instagram":
             provider = InstagramProvider(page_access_token=settings.meta_page_access_token)
         else:
-            provider = MockProvider()
+            provider = MockProvider()  # type: ignore[assignment]
         service = OutboundService(db=db, provider=provider)
         await service.dispatch(int(outbound_dispatch.id))
 

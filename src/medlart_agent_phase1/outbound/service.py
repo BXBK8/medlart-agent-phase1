@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +38,7 @@ class OutboundService:
             return False
 
         # Idempotency guard: check if a message with this key was already successfully sent
-        idempotency_check = await self.db.execute(
+        idempotency_check: Any = await self.db.execute(
             select(OutboundMessage.id).where(
                 OutboundMessage.idempotency_key == msg.idempotency_key,
                 OutboundMessage.status.in_(
