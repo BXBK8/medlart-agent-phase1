@@ -19,9 +19,9 @@ from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.config_data.business_config import get_business_config
 from medlart_agent_phase1.context import get_conversation_context
 from medlart_agent_phase1.database import AsyncSessionLocal
-from medlart_agent_phase1.models import Conversation, Job, Message, OutboundMessage
+from medlart_agent_phase1.models import ChannelAccount, Conversation, Job, Message, OutboundMessage
 from medlart_agent_phase1.orchestration import orchestrate_response
-from medlart_agent_phase1.outbound import MockProvider, OutboundService, OutboundStatus
+from medlart_agent_phase1.outbound import InstagramProvider, MockProvider, OutboundService, OutboundStatus
 
 logger = logging.getLogger(__name__)
 
@@ -151,7 +151,14 @@ async def process_job(job_id: int) -> None:
         await db.commit()
         await db.refresh(outbound_dispatch)
 
-        service = OutboundService(db=db, provider=MockProvider())
+        channel_account_result = await db.execute(select(ChannelAccount).where(ChannelAccount.id == job.channel_account_id))
+        channel_account = channel_account_result.scalar_one()
+
+        if str(channel_account.channel_type.value) == "instagram":
+            provider = InstagramProvider(page_access_token=settings.meta_page_access_token)
+        else:
+            provider = MockProvider()
+        service = OutboundService(db=db, provider=provider)
         await service.dispatch(int(outbound_dispatch.id))
 
         await db.execute(update(Job).where(Job.id == job.id).values(status="completed"))

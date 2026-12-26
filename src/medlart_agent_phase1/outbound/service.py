@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from medlart_agent_phase1.models import ChannelAccount, Contact, Conversation, OutboundMessage
-from medlart_agent_phase1.outbound.protocol import MessageProvider, OutboundStatus
+from medlart_agent_phase1.outbound.protocol import MessageProvider, OutboundStatus, ProviderError
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,25 @@ class OutboundService:
             logger.info(f"Message {message_id} is not in a dispatchable state: {current_status}")
             return False
 
+        # Idempotency guard: check if a message with this key was already successfully sent
+        idempotency_check = await self.db.execute(
+            select(OutboundMessage.id).where(
+                OutboundMessage.idempotency_key == msg.idempotency_key,
+                OutboundMessage.status.in_(
+                    [
+                        OutboundStatus.PROVIDER_ACCEPTED.value,
+                        OutboundStatus.DELIVERED.value,
+                        OutboundStatus.SIMULATED.value,
+                    ]
+                ),
+            )
+        )
+        if idempotency_check.scalar_one_or_none():
+            logger.info(f"Message {message_id} already sent (idempotency key: {msg.idempotency_key})")
+            msg.status = OutboundStatus.PROVIDER_ACCEPTED.value  # type: ignore[assignment]
+            await self.db.commit()
+            return True
+
         msg.status = OutboundStatus.SENDING.value  # type: ignore[assignment]
         await self.db.commit()
 
@@ -49,7 +68,7 @@ class OutboundService:
 
             if response.get("is_simulated"):
                 msg.status = OutboundStatus.SIMULATED.value  # type: ignore[assignment]
-            elif response["status"] == OutboundStatus.PROVIDER_ACCEPTED:
+            elif response.get("status") == OutboundStatus.PROVIDER_ACCEPTED:
                 msg.status = OutboundStatus.PROVIDER_ACCEPTED.value  # type: ignore[assignment]
             else:
                 msg.status = OutboundStatus.FAILED.value  # type: ignore[assignment]
@@ -57,8 +76,16 @@ class OutboundService:
             await self.db.commit()
             return True
 
+        except ProviderError as e:
+            logger.error(f"Provider error for message {message_id}: {e} (retryable: {e.is_retryable})")
+            if e.is_retryable:
+                msg.status = OutboundStatus.QUEUED.value  # type: ignore[assignment]
+            else:
+                msg.status = OutboundStatus.FAILED.value  # type: ignore[assignment]
+            await self.db.commit()
+            return False
         except Exception as e:
-            logger.error(f"Failed to dispatch message {message_id}: {e}")
+            logger.error(f"Unexpected error dispatching message {message_id}: {e}")
             msg.status = OutboundStatus.FAILED.value  # type: ignore[assignment]
             await self.db.commit()
             return False

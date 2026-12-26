@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     webhook_verify_token: str = "placeholder_verify_token"
     database_url: str = "postgresql+asyncpg://user:password@localhost:5432/medlart"
     meta_app_secret: str = ""
+    meta_page_access_token: str = ""
     admin_token: str = "default_admin_token"
     internal_api_key: str = "default_internal_key"
     config_file_path: str = "src/medlart_agent_phase1/config_data/sample_config.json"

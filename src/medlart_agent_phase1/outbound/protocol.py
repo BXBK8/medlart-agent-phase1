@@ -12,6 +12,12 @@ class OutboundStatus(enum.Enum):
     SIMULATED = "simulated"
 
 
+class ProviderError(Exception):
+    def __init__(self, message: str, is_retryable: bool = False):
+        super().__init__(message)
+        self.is_retryable = is_retryable
+
+
 class MessageProvider(Protocol):
     async def send_message(
         self,
