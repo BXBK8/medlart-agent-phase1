@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1-placeholder",
+  "verified": false,
+  "verified_by": null,
+  "verified_date": null,
+  "currency": "EUR",
+  "procedures": [],
+  "insurance": {
+    "available": false,
+    "countries": [],
+    "tiers": []
+  },
+  "notes": "This catalogue is a placeholder. MedlArt must supply verified procedure names, prices, inclusion rules, and insurance configuration before LIVE activation. The pricing engine and output guard will refuse to operate in LIVE mode while verified is false."
+}
