@@ -47,3 +47,44 @@ def test_verified_catalogue_procedure_not_found(tmp_path):
     result = engine.get_price("Unknown Procedure")
     assert result.is_success is False
     assert "procedure_not_found" in (result.error or "")
+
+
+def test_commercial_facts_block_empty_when_unverified():
+    from medlart_agent_phase1.business.pricing import get_pricing_engine
+
+    assert get_pricing_engine().build_commercial_facts_block() == ""
+
+
+def test_insurance_facts_empty_when_unverified():
+    from medlart_agent_phase1.business.pricing import get_pricing_engine
+
+    assert get_pricing_engine().get_insurance_facts() == ""
+
+
+def test_commercial_facts_block_includes_verified_price():
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+
+    from medlart_agent_phase1.business.pricing import PricingEngine
+
+    data = {
+        "verified": True,
+        "version": "1.0.0",
+        "currency": "EUR",
+        "procedures": [{"name": "Rhinoplastie", "price_eur": 2200, "pricing_model": "fixed", "inclusions": []}],
+        "insurance": {"available": False, "countries": [], "tiers": []},
+    }
+    fd, path = tempfile.mkstemp(suffix=".json")
+    os.close(fd)
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        engine = PricingEngine(catalogue_path=Path(path))
+        block = engine.build_commercial_facts_block()
+        assert "Rhinoplastie" in block
+        assert "2200" in block
+        assert "surgery only" in block
+    finally:
+        os.remove(path)

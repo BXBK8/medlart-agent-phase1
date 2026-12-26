@@ -13,6 +13,7 @@ from medlart_agent_phase1.business.consent import health_processing_allowed
 from medlart_agent_phase1.business.control import get_runtime_mode, is_processing_allowed
 from medlart_agent_phase1.business.escalation import detect_escalation
 from medlart_agent_phase1.business.output_guard import pricing_output_guard
+from medlart_agent_phase1.business.pricing import get_pricing_engine
 from medlart_agent_phase1.business.safety import medical_safety_guard
 from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.config_data.business_config import get_business_config
@@ -101,6 +102,7 @@ async def process_job(job_id: int) -> None:
             orchestrated = await orchestrate_response(
                 user_message=message_text,
                 context=context,
+                commercial_facts=get_pricing_engine().build_commercial_facts_block(),
                 settings=settings,
             )
 

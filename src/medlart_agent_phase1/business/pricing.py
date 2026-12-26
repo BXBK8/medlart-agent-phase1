@@ -5,7 +5,8 @@ to the application. The AI model NEVER selects or invents prices; it receives
 only the approved values injected by this engine.
 
 While the catalogue has verified=false, all lookups return an explicit
-not_verified error and the LIVE-mode guard blocks production activation.
+not_verified error, the facts block is empty, and the LIVE-mode guard blocks
+production activation.
 """
 
 import json
@@ -87,6 +88,58 @@ class PricingEngine:
             if procedure.get("name", "").strip().lower() == normalized:
                 return str(procedure.get("pricing_model", "")) == "quote_on_request"
         return False
+
+    def get_insurance_facts(self) -> str:
+        if not self.status.verified:
+            return ""
+        ins = self._catalogue.get("insurance", {})
+        if not ins.get("available", False):
+            return ""
+        parts: list[str] = []
+        countries = ins.get("countries", [])
+        if countries:
+            parts.append("Available in: " + ", ".join(countries) + ".")
+        for tier in ins.get("tiers", []):
+            name = tier.get("name", "")
+            premium = tier.get("premium_eur")
+            clinic = tier.get("private_clinic_services_eur")
+            travel = tier.get("hotel_flight_eur")
+            duration = tier.get("duration")
+            if premium is None:
+                continue
+            seg = f"{name}: one-time premium {premium} EUR"
+            if clinic is not None:
+                seg += f", private-clinic services up to {clinic} EUR"
+            if travel is not None:
+                seg += f", hotel and flight up to {travel} EUR"
+            if duration is not None:
+                seg += f", duration {duration}"
+            parts.append(seg + ".")
+        if not parts:
+            return ""
+        return "Complication insurance (verify eligibility with a coordinator; never promise coverage): " + " ".join(parts)
+
+    def build_commercial_facts_block(self) -> str:
+        if not self.status.verified:
+            return ""
+        lines = [
+            "APPROVED COMMERCIAL FACTS (authoritative; use ONLY these values):",
+        ]
+        for name in self.get_all_procedure_names():
+            if self.is_quote_on_request(name):
+                lines.append(f"- {name}: quote on request (no fixed price)")
+                continue
+            result = self.get_price(name)
+            if result.is_success and result.price_eur is not None:
+                lines.append(f"- {name}: {result.price_eur} EUR (surgery only)")
+        insurance = self.get_insurance_facts()
+        if insurance:
+            lines.append(insurance)
+        lines.append(
+            "When the patient asks the price of ONE procedure from this list, you may state its exact EUR "
+            "amount and must note it is surgery-only. Never combine procedures, invent totals, discounts or percentages."
+        )
+        return chr(10).join(lines)
 
 
 _engine: PricingEngine | None = None

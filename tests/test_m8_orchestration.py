@@ -37,3 +37,15 @@ def test_orchestration_prompt_contains_rules():
     assert "NEVER diagnose" in ORCHESTRATION_PROMPT_TEMPLATE
     assert "valid JSON format only" in ORCHESTRATION_PROMPT_TEMPLATE
     assert "Consent status: {consent_status}" in ORCHESTRATION_PROMPT_TEMPLATE
+
+
+def test_orchestration_prompt_accepts_commercial_facts():
+    from medlart_agent_phase1.orchestration import ORCHESTRATION_PROMPT_TEMPLATE
+
+    rendered = ORCHESTRATION_PROMPT_TEMPLATE.format(
+        consent_status="granted",
+        conversation_status="active",
+        commercial_facts="APPROVED COMMERCIAL FACTS",
+    )
+    assert "APPROVED COMMERCIAL FACTS" in rendered
+    assert "Consent status: granted" in rendered

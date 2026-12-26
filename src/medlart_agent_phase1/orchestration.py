@@ -32,6 +32,7 @@ You must respond in valid JSON format only, matching this exact schema:
 CONVERSATION STATE:
 - Consent status: {consent_status}
 - Conversation status: {conversation_status}
+{commercial_facts}
 
 Rules:
 - NEVER use Tunisian Derja or local dialects.
@@ -47,6 +48,7 @@ async def orchestrate_response(
     user_message: str,
     context: ConversationContext,
     settings: Settings,
+    commercial_facts: str = "",
 ) -> AIOrchestrationResponse:
     adapter = get_ai_adapter(
         provider=settings.ai_provider,
@@ -59,6 +61,7 @@ async def orchestrate_response(
     system_prompt = ORCHESTRATION_PROMPT_TEMPLATE.format(
         consent_status=context.consent_status,
         conversation_status=context.conversation_status,
+        commercial_facts=commercial_facts,
     )
 
     messages = context.recent_messages + [{"role": "user", "content": user_message}]
