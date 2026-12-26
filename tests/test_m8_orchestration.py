@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from medlart_agent_phase1.orchestration import ORCHESTRATION_PROMPT, AIOrchestrationResponse
+from medlart_agent_phase1.orchestration import ORCHESTRATION_PROMPT_TEMPLATE, AIOrchestrationResponse
 
 
 def test_orchestration_response_schema_valid():
@@ -19,7 +19,6 @@ def test_orchestration_response_schema_valid():
 
 def test_orchestration_response_schema_invalid_intent():
     invalid_data = {"intent": "making_up_intents", "response_text": "Hello", "requires_human": False}
-    # Pydantic V2 allows any string for str fields unless constrained, but we test the structure
     response = AIOrchestrationResponse(**invalid_data)
     assert response.intent == "making_up_intents"
 
@@ -27,7 +26,6 @@ def test_orchestration_response_schema_invalid_intent():
 def test_orchestration_response_missing_required_field():
     invalid_data = {
         "intent": "greeting",
-        # missing response_text
         "requires_human": False,
     }
     with pytest.raises(ValidationError):
@@ -35,6 +33,7 @@ def test_orchestration_response_missing_required_field():
 
 
 def test_orchestration_prompt_contains_rules():
-    assert "NEVER use Tunisian Derja" in ORCHESTRATION_PROMPT
-    assert "NEVER diagnose" in ORCHESTRATION_PROMPT
-    assert "valid JSON format only" in ORCHESTRATION_PROMPT
+    assert "NEVER use Tunisian Derja" in ORCHESTRATION_PROMPT_TEMPLATE
+    assert "NEVER diagnose" in ORCHESTRATION_PROMPT_TEMPLATE
+    assert "valid JSON format only" in ORCHESTRATION_PROMPT_TEMPLATE
+    assert "Consent status: {consent_status}" in ORCHESTRATION_PROMPT_TEMPLATE

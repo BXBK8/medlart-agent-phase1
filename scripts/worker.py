@@ -16,7 +16,7 @@ from medlart_agent_phase1.business.output_guard import pricing_output_guard
 from medlart_agent_phase1.business.safety import medical_safety_guard
 from medlart_agent_phase1.config import get_settings
 from medlart_agent_phase1.config_data.business_config import get_business_config
-from medlart_agent_phase1.context import get_conversation_history
+from medlart_agent_phase1.context import get_conversation_context
 from medlart_agent_phase1.database import AsyncSessionLocal
 from medlart_agent_phase1.models import Conversation, Job, Message, OutboundMessage
 from medlart_agent_phase1.orchestration import orchestrate_response
@@ -94,13 +94,13 @@ async def process_job(job_id: int) -> None:
             db.add(inbound_msg)
             await db.flush()
 
-            history = await get_conversation_history(db, int(conversation.id))
+            context = await get_conversation_context(db, int(conversation.id))
             settings = get_settings()
 
             # M8: Structured AI orchestration
             orchestrated = await orchestrate_response(
                 user_message=message_text,
-                conversation_history=history,
+                context=context,
                 settings=settings,
             )
 

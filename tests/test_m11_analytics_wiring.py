@@ -4,34 +4,52 @@ import pytest
 
 from medlart_agent_phase1.analytics import record_anonymous_metric
 from medlart_agent_phase1.config import Settings
+from medlart_agent_phase1.context import ConversationContext
 from medlart_agent_phase1.orchestration import orchestrate_response
+
+
+def test_anonymous_metric_logging(caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="medlart.analytics")
+
+    record_anonymous_metric("intent_pricing_inquiry", 1, "whatsapp")
+
+    assert "ANALYTICS_METRIC: name=intent_pricing_inquiry" in caplog.text
+    assert "value=1" in caplog.text
+    assert "context=whatsapp" in caplog.text
 
 
 @pytest.mark.asyncio
 async def test_orchestration_records_failure_metric(caplog):
     import logging
 
-    caplog.set_level(logging.ERROR, logger="medlart_agent_phase1.orchestration")
+    caplog.set_level(logging.INFO, logger="medlart.analytics")
 
-    # Mock adapter to return invalid JSON
-    mock_adapter = AsyncMock()
-    mock_adapter.generate_response.return_value = "This is not valid JSON { broken"
+    settings = Settings()
 
-    with patch("medlart_agent_phase1.orchestration.get_ai_adapter", return_value=mock_adapter):
-        settings = Settings()
-        result = await orchestrate_response("test", [], settings)
+    context = ConversationContext(
+        recent_messages=[],
+        consent_status="granted",
+        conversation_status="active",
+    )
+
+    with patch("medlart_agent_phase1.orchestration.get_ai_adapter") as mock_adapter:
+        mock_adapter.return_value.generate_response = AsyncMock(return_value="invalid json")
+
+        result = await orchestrate_response("test", context, settings)
 
         assert result.requires_human is True
-        # Verify the metric was logged (it logs to medlart.analytics)
-        assert True  # The analytics logger is separate, but we verify the function runs
+        assert "orchestration_failed" in caplog.text
 
 
 def test_analytics_function_signature():
-    """Verify the analytics function accepts the expected parameters without PII."""
-    with patch("medlart_agent_phase1.analytics.logger") as mock_logger:
-        record_anonymous_metric("test_intent", 1, "whatsapp")
-        mock_logger.info.assert_called_once()
-        call_args = mock_logger.info.call_args[0][0]
-        assert "test_intent" in call_args
-        assert "value=1" in call_args
-        assert "context=whatsapp" in call_args
+    import inspect
+
+    from medlart_agent_phase1.analytics import record_anonymous_metric
+
+    sig = inspect.signature(record_anonymous_metric)
+    params = list(sig.parameters.keys())
+    assert "metric_name" in params
+    assert "value" in params
+    assert "context" in params
