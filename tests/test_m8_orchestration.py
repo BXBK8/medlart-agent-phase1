@@ -49,3 +49,26 @@ def test_orchestration_prompt_accepts_commercial_facts():
     )
     assert "APPROVED COMMERCIAL FACTS" in rendered
     assert "Consent status: granted" in rendered
+
+
+def test_next_step_field_validated():
+    from medlart_agent_phase1.orchestration import AIOrchestrationResponse
+
+    valid = AIOrchestrationResponse(
+        intent="greeting",
+        response_text="Hello",
+        requires_human=False,
+        next_step="answer_question",
+    )
+    assert valid.next_step == "answer_question"
+
+    invalid_data = {
+        "intent": "greeting",
+        "response_text": "Hello",
+        "requires_human": False,
+        "next_step": "invalid_step",
+    }
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        AIOrchestrationResponse(**invalid_data)

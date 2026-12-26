@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # AI Provider Configuration
     ai_provider: str = "openai"
     openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6.3-astra"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-3-5-sonnet-20241022"
 

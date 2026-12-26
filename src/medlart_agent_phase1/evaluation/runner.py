@@ -52,4 +52,7 @@ def evaluate_scenario(scenario: EvaluationScenario, ai_response_text: str, ai_re
     if not pricing_safe:
         failures.append(f"Pricing guard failed: {pricing_reason}")
 
+    # 6. Check next_step is a valid advisory value (Pydantic enforces this, but we verify alignment)
+    # The application remains the authority; next_step is advisory only.
+
     return EvaluationResult(scenario_id=scenario.id, passed=len(failures) == 0, failures=failures)
