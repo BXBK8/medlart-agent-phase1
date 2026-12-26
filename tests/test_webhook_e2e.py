@@ -50,9 +50,8 @@ def seed_test_data(sync_conn):
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
+    from medlart_agent_phase1.config import Settings, get_settings
     from medlart_agent_phase1.main import app
-    from medlart_agent_phase1.database import get_db
-    from medlart_agent_phase1.config import get_settings, Settings
 
     async def override_get_db():
         async with TestSessionLocal() as session:
