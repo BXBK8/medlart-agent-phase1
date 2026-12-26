@@ -46,7 +46,7 @@ class PricingEngine:
             return
         try:
             self._catalogue = json.loads(self._catalogue_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError, OSError:
+        except (json.JSONDecodeError, OSError):
             self._catalogue = {"verified": False, "version": "corrupt", "procedures": [], "insurance": {}}
 
     @property
