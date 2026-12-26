@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from medlart_agent_phase1.config import Settings, get_settings
 from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.main import app
+from medlart_agent_phase1.database import get_db
 from medlart_agent_phase1.models import Base, BusinessAccount, ChannelAccount, ChannelType, InboundEvent, Job, SystemState
 
 TEST_DATABASE_URL = "sqlite+aiosqlite://"
@@ -50,6 +51,10 @@ def seed_test_data(sync_conn):
 
 @pytest_asyncio.fixture(autouse=True)
 async def setup_db():
+    from medlart_agent_phase1.main import app
+    def override_get_db():
+        return TestSessionLocal()
+    app.dependency_overrides[get_db] = override_get_db
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(seed_test_data)

@@ -78,8 +78,10 @@ def test_main_lifespan_valid_config(setup_db):
     try:
         main_module.settings = Settings(config_file_path=temp_path)
         from medlart_agent_phase1.main import app
+        from medlart_agent_phase1.config import get_settings
 
         app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[get_settings] = lambda: test_settings
 
         with TestClient(app) as client:
             response = client.get("/api/v1/internal/health", headers={"X-Internal-Api-Key": "default_internal_key"})
@@ -104,6 +106,7 @@ def test_main_lifespan_invalid_config():
     try:
         main_module.settings = Settings(config_file_path=temp_path)
         from medlart_agent_phase1.main import app
+        from medlart_agent_phase1.config import get_settings
 
         with pytest.raises(RuntimeError, match="Failed to load or validate business configuration"), TestClient(app):
             pass
