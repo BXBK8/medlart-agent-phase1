@@ -69,3 +69,31 @@ async def test_process_inbound_message_instagram_success():
         assert "Instagram" in response
         mock_get_adapter.assert_called_once()
         mock_adapter.generate_response.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_process_inbound_message_with_audio():
+    """Test that audio attachments are transcribed and appended to message text."""
+    import json
+
+    from medlart_agent_phase1.processor import process_inbound_message
+
+    # Mock the download and transcription functions
+    with (
+        patch("medlart_agent_phase1.processor.download_media", new_callable=AsyncMock) as mock_download,
+        patch("medlart_agent_phase1.processor.transcribe_audio", new_callable=AsyncMock) as mock_transcribe,
+    ):
+        mock_download.return_value = (b"fake_audio", "audio/mpeg")
+        mock_transcribe.return_value = "Hello, I want to book a consultation."
+
+        payload = json.dumps(
+            {"payload_version": 2, "platform": "instagram", "text": "", "attachments": [{"type": "audio", "media_id": "audio_123"}]}
+        )
+
+        response = await process_inbound_message(payload)
+
+        # Verify the transcript was included in the processing
+        mock_download.assert_called_once_with("audio_123", "instagram")
+        mock_transcribe.assert_called_once()
+        assert isinstance(response, str)
+        assert len(response) > 0

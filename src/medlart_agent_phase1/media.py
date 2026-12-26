@@ -2,6 +2,8 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
+
 logger = logging.getLogger(__name__)
 
 
@@ -105,3 +107,41 @@ def sanitize_webhook_payload(raw_payload: dict) -> dict[str, Any]:
     }
 
     return sanitized
+
+
+async def download_media(media_id: str, platform: str) -> tuple[bytes, str]:
+    """Download media from Meta Graph API. Returns (content_bytes, mime_type)."""
+    from medlart_agent_phase1.config import get_settings
+
+    settings = get_settings()
+    token = settings.meta_page_access_token
+    if not token:
+        raise ValueError("Missing meta_page_access_token")
+
+    # Both WhatsApp and Instagram use the same Graph API endpoint for media retrieval
+    url = f"https://graph.facebook.com/v18.0/{media_id}"
+    headers = {"Authorization": f"Bearer {token}"}
+
+    async with httpx.AsyncClient() as client:
+        # Step 1: Get the temporary media URL
+        resp = await client.get(url, headers=headers)
+        resp.raise_for_status()
+        data = resp.json()
+        media_url = data.get("url")
+        if not media_url:
+            raise ValueError(f"No media URL returned for ID {media_id}")
+
+        # Step 2: Stream download with size limit enforcement
+        media_bytes = bytearray()
+        async with client.stream("GET", media_url, headers=headers) as stream:
+            content_length = stream.headers.get("content-length")
+            if content_length and int(content_length) > settings.max_media_file_size:
+                raise ValueError("Media file exceeds maximum allowed size")
+
+            async for chunk in stream.aiter_bytes(chunk_size=8192):
+                media_bytes.extend(chunk)
+                if len(media_bytes) > settings.max_media_file_size:
+                    raise ValueError("Media file exceeds maximum allowed size during download")
+
+        mime_type = stream.headers.get("content-type", "application/octet-stream")
+        return bytes(media_bytes), mime_type

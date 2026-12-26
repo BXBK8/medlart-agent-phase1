@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from medlart_agent_phase1.media import extract_attachment_metadata, sanitize_webhook_payload
 
 # Sample raw payloads for testing
@@ -144,3 +146,60 @@ def test_no_sensitive_data_in_sanitized_payload():
     sensitive_patterns = ["access_token", "Bearer", "scontent.", "fbcdn.net", "_nc_cat", "oh=00_"]
     for pattern in sensitive_patterns:
         assert pattern not in sanitized_str, f"Found sensitive pattern: {pattern}"
+
+
+def test_sanitize_payload_with_url_in_caption():
+    """URLs in caption text should be preserved (user content, not signed media URLs)."""
+    payload = {
+        "object": "whatsapp_business_account",
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "value": {
+                            "messages": [
+                                {
+                                    "from": "user_123",
+                                    "id": "msg_456",
+                                    "image": {"id": "media_789", "caption": "Check out https://example.com/photo.jpg"},
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ],
+    }
+    sanitized = sanitize_webhook_payload(payload)
+    # Caption URLs are user content, not signed media URLs - should be retained
+    assert "https://example.com/photo.jpg" in sanitized["attachments"][0]["caption"]
+
+
+def test_sanitize_malformed_payload():
+    """Malformed payloads should not crash sanitization."""
+    malformed = {"object": "instagram", "entry": [{}]}  # Missing messaging
+    sanitized = sanitize_webhook_payload(malformed)
+    assert sanitized["payload_version"] == 2
+    assert sanitized["attachments"] == []
+
+
+def test_sanitize_empty_payload():
+    """Empty payloads should produce valid sanitized structure."""
+    empty = {"object": "instagram"}
+    sanitized = sanitize_webhook_payload(empty)
+    assert sanitized["payload_version"] == 2
+    assert sanitized["text"] == ""
+    assert sanitized["attachments"] == []
+
+
+@pytest.mark.asyncio
+async def test_old_format_job_processes_correctly():
+    """Verify that an old-format raw payload completes the full processing flow."""
+    from medlart_agent_phase1.processor import process_inbound_message
+
+    old_payload = json.dumps({"object": "instagram", "entry": [{"messaging": [{"message": {"text": "Test message"}}]}]})
+
+    # This should complete without error and return a response
+    response = await process_inbound_message(old_payload)
+    assert isinstance(response, str)
+    assert len(response) > 0

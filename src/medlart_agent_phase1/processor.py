@@ -3,7 +3,9 @@ import logging
 
 from medlart_agent_phase1.ai_adapter import get_ai_adapter
 from medlart_agent_phase1.config import get_settings
+from medlart_agent_phase1.media import download_media
 from medlart_agent_phase1.prompts import SYSTEM_PROMPT
+from medlart_agent_phase1.transcription import transcribe_audio
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +48,31 @@ async def process_inbound_message(payload_str: str) -> str:
 
         if not message_text and not attachments:
             return "Thank you for contacting MedlArt. How can we assist you today?"
+
+        # Phase 2: Process audio attachments
+        for att in attachments:
+            if att.get("type") == "audio":
+                try:
+                    media_id = att.get("media_id")
+                    if not media_id:
+                        continue
+
+                    audio_bytes, mime_type = await download_media(media_id, platform)
+
+                    # Basic format validation
+                    if not any(fmt in mime_type for fmt in ["audio", "mp3", "mp4", "ogg", "wav", "m4a", "webm", "mpeg"]):
+                        logger.warning(f"Skipping unsupported audio format: {mime_type}")
+                        continue
+
+                    transcript = await transcribe_audio(audio_bytes)
+                    if transcript:
+                        # Append transcript to the user message
+                        prefix = f"{message_text} " if message_text else ""
+                        message_text = f"{prefix}[Voice message: {transcript}]"
+                except Exception as e:
+                    logger.error(f"Failed to process audio attachment: {e}")
+                    # Return fallback message for failed transcription
+                    return "I received your voice message but couldn't understand it clearly. A human coordinator will review it shortly."
 
         settings = get_settings()
         adapter = get_ai_adapter(
